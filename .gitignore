@@ -1,0 +1,19 @@
+# never publish keys, session tokens, data or logs
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+data/
+logs/
+*.log
+*.db
+*.db-shm
+*.db-wal
+backtests/cache/candles/
+backtests/cache/con_*.json
+backtests/cache/exp_*.json
+.DS_Store

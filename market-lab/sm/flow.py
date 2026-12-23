@@ -1,0 +1,31 @@
+"""Order-flow scores for Smart Money, read from Tredye running on this computer (port 4600).
+
+Tredye scores every F&O stock on five order-flow checks (price against VWAP and POC, buy share, cumulative delta, book
+imbalance, futures open-interest build-up) and on its order-block zone. This only reads its public local snapshot; when
+Tredye is not running the answer says so and Smart Money keeps ranking by price structure.
+"""
+import json
+import os
+import time
+import urllib.request
+
+URL = os.environ.get("TREDYE_URL", "http://127.0.0.1:4600") + "/api/ob/live/snapshot?sort=SETUP_SCORE"
+_C = {"t": 0, "v": None}
+
+
+def snapshot():
+    if _C["v"] and time.time() - _C["t"] < 5:
+        return _C["v"]
+    try:
+        with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "MarketLab"}), timeout=8) as r:
+            d = json.loads(r.read())
+        out = {}
+        for s in d.get("stocks", []):
+            f = s.get("f") or {}
+            out[s["s"]] = {"setup": s.get("setupScore"), "agree": s.get("flowAgree"), "total": s.get("flowTotal") or 5, "side": s.get("flowSide"),
+                           "bu": s.get("bu"), "cr": s.get("flowCr"), "cvd": f.get("cvd"), "buy": f.get("bp"), "imb": f.get("imb"), "ob": s.get("obStr")}
+        v = {"ok": True, "stocks": out, "status": (d.get("meta") or {}).get("status"), "n": len(out), "time": time.time()}
+    except Exception as e:
+        v = {"ok": False, "stocks": {}, "error": "Tredye is not running on this computer (start it with npm start in the tredye-noti folder).", "detail": str(e)[:120]}
+    _C.update(t=time.time(), v=v)
+    return v
