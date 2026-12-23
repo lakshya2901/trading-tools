@@ -20,3 +20,5 @@ backtests/cache/exp_*.json
 .venv-lint/
 sahi-scripts/backtest/out*/
 sahi-scripts/backtest/final_*/
+sahi-scripts/scalp/data/
+sahi-scripts/scalp/cache/

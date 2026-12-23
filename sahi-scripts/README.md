@@ -1,4 +1,8 @@
-# Trade Easy Confluence: a SAHI indicator
+# Trade Easy scripts for SAHI
+
+Two indicators: **Trade Easy Confluence** (intraday swings, 15- or 30-minute charts) and **[Trade Easy Scalper](#trade-easy-scalper-small-quick-scalps)** (quick 5-10 option-point scalps, 1- or 3-minute charts).
+
+## Trade Easy Confluence
 
 One indicator that only signals when three independent things agree:
 
@@ -69,5 +73,54 @@ In the settings, set **Statistics from = 15 Sep 2026** and **to = 23 Dec 2026**,
 cd backtest
 python run.py <folder of 5-minute .pkl candles> <fno-sectors.json> out 15     # 5, 15 or 30
 ```
+
+
+## Trade Easy Scalper: small, quick scalps
+
+File: [`trade_easy_scalper.pine`](trade_easy_scalper.pine). Put it on a **1- or 3-minute** chart of NIFTY or BANKNIFTY (to trade their options) or a liquid stock. Install it the same way: Indicators, then New script, then Save. It has three styles, and you pick one in the settings:
+
+| Style | Long signal (shorts are the mirror image) |
+|---|---|
+| **Trend pullback** (default) | 9 EMA above 21 EMA, 21 EMA rising, and price above the session average. Price dips back to the 21 EMA or the average, then a green candle closes above the previous candle's high. |
+| **Fade to average** | The market is flat. A candle pokes below the band (session average minus 2 standard deviations) and closes back inside. |
+| **Opening range breakout** | A candle closes above the first 15 minutes' high, above the session average. |
+
+- **Targets and stops are set in option points** (default +10 / -5) and converted to chart points with the delta you enter (ATM is about 0.5). A ▲ means buy the call, a ▼ means buy the put.
+- **The session average** is VWAP when the chart has volume. **Index charts have no volume** (on NIFTY and BANKNIFTY every candle shows zero), so there it's the average of the day's typical prices.
+- **The dashboard shows:**
+  - the **break-even win rate** for your target, stop and costs
+  - **today's** signals and option points after costs
+  - the **history on this chart**: every past signal traded by the same rules, in option points **after costs**
+
+### What testing showed (honestly)
+
+**Index candles:** NIFTY and BANKNIFTY 1-minute, 138 sessions (Jun 8 to Dec 23, 2026, from Angel One). Settings were compared on the first 92 sessions and reported on the last 46. The option-point figures here use a delta-0.5 estimate.
+
+**Real options:** every NIFTY signal was also traded on the **actual ATM weekly option**, using real 1-minute premiums from Groww's backtesting API. Costs at one lot (65 qty) included brokerage, STT 0.15% on the sell, exchange charges, GST, stamp duty and 0.15 points of spread each side: a median **1.3 option points per round trip**.
+
+| NIFTY, real ATM options, average per trade | Before costs | **After costs** (unseen sessions) |
+|---|---|---|
+| Trend pullback, +5 / -5 points | -0.2 | **-1.6** |
+| Trend pullback, +10 / -5 points | +0.2 | **-1.2** |
+| Trend pullback + 15-min EMA, +10 / -10 | +0.3 | **-1.0** |
+| Same entry times, **coin-flip side** | about 0 | -0.9 to -1.7 |
+
+- **No rule had a directional edge.** The signals did no better than a coin flip on the side, so after costs every version loses about the cost per trade.
+- **The other styles were no better** (index test): fading the extremes -2.2, opening range -0.7 option points per trade on unseen sessions. BANKNIFTY was worse, because its options cost about 2.9 points per round trip.
+- **Costs are the problem.** A 5-point target pays 1.3 points of cost, so you need to win well over half the time just to break even. The dashboard shows that number.
+- **More lots help a little.** At 5 lots the flat brokerage per point falls to a fifth, but the edge before costs is still about zero.
+
+So use the scalper to test ideas **live, on paper**. If the on-chart history for your instrument, timeframe and settings stays positive after costs over a few hundred trades, that's worth a closer look. A few dozen good trades is luck.
+
+### Rerun the scalping tests
+
+```bash
+cd scalp
+python fetch_angel.py data 200          # 1-minute NIFTY and BANKNIFTY from Angel One (uses Trade Easy Flow's session)
+python run_index.py                     # index-level test, all styles, in-sample vs unseen
+GROWW_KEY=... GROWW_SECRET=... python option_test.py   # real ATM options (Groww asks you to approve the API session daily)
+```
+
+Results: [`scalp/results_index.txt`](scalp/results_index.txt), [`scalp/results_options.txt`](scalp/results_options.txt).
 
 Educational research tool, not investment advice. © 2026 Made with love by Lakshya Babel.

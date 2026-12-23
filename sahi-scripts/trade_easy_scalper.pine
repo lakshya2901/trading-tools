@@ -1,0 +1,314 @@
+//@version=6
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Trade Easy · Scalper                                                 © 2026 · Made with ♥ by Lakshya Babel
+// For SAHI Charts (SahiScript, Pine v6 compatible). Paste on web.sahi.com: Indicators > New script > Save.
+// Use on a 1- or 3-minute chart of NIFTY / BANKNIFTY (to trade their options) or a liquid stock.
+//
+// Three scalping styles, one at a time:
+//   TREND PULLBACK   fast EMA over slow EMA, slow EMA rising, price on the right side of the session average; price pulls back to
+//                    the slow EMA or the average and a candle closes beyond the previous candle's high (low for shorts)
+//   FADE             in a flat market, a candle pokes outside the session-average band and closes back inside
+//   OPENING RANGE    a candle closes beyond the first N minutes' high or low, on the side of the session average
+// The session average is VWAP when the chart has volume; an index has none, so it is the average of the day's typical prices.
+//
+// Targets and stops are set in OPTION points and converted to chart points with the delta you enter (ATM ~ 0.5).
+// The dashboard keeps score of every past signal on this chart in option points AFTER costs.
+//
+// What the backtest found (NIFTY 1-minute, Jun–Dec 2026, real ATM weekly option premiums from Groww): before costs every rule
+// averaged about zero; after ~1.3 option points of costs per round trip at one lot, -1.0 to -1.7 points a trade, no better than a
+// coin flip on the side. Treat this as a tool to test ideas live, not a money machine. Details: sahi-scripts/README.md
+// No repainting: everything uses closed candles; a trade fills at the next candle's open.
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+indicator("Trade Easy Scalper", shorttitle = "TE Scalper", overlay = true, max_bars_back = 500, max_boxes_count = 100, max_lines_count = 200, max_labels_count = 300)
+
+// ───────────────────────────────────────────── inputs ─────────────────────────────────────────────
+G1 = "Style"
+mode = input.string("Trend pullback", "Scalping style", options = ["Trend pullback", "Fade to average", "Opening range breakout"], group = G1)
+
+G2 = "Trend pullback"
+emaFastLen = input.int(9, "Fast EMA", minval = 2, group = G2)
+emaSlowLen = input.int(21, "Slow EMA", minval = 3, group = G2)
+slopeBars = input.int(3, "Slow EMA must be rising over (candles)", minval = 1, group = G2)
+useAvg = input.bool(true, "Price must be on the right side of the session average", group = G2)
+useHtf = input.bool(false, "Also require the 15-minute EMA", group = G2)
+htfTf = input.timeframe("15", "Higher timeframe", group = G2)
+htfLen = input.int(20, "Higher-timeframe EMA length", minval = 2, group = G2)
+pbBars = input.int(5, "Pullback within the last (candles)", minval = 1, maxval = 30, group = G2)
+pbTol = input.float(0.25, "Pullback touch tolerance (ATR)", minval = 0.0, step = 0.05, group = G2)
+maxExt = input.float(2.5, "Skip if stretched from the average by more than (ATR)", minval = 0.5, step = 0.25, group = G2)
+
+G3 = "Fade and opening range"
+bandK = input.float(2.0, "Fade: band width (standard deviations)", minval = 0.5, step = 0.25, group = G3)
+flatAtr = input.float(0.15, "Fade: only when the slow EMA moves less than (ATR per candle)", minval = 0.0, step = 0.05, group = G3)
+orbMins = input.int(15, "Opening range: first (minutes)", minval = 1, maxval = 120, group = G3)
+
+G4 = "Exits (option points)"
+targetOpt = input.float(10.0, "Target (option points)", minval = 0.5, step = 0.5, group = G4)
+stopOpt = input.float(5.0, "Stop (option points)", minval = 0.5, step = 0.5, group = G4)
+delta = input.float(0.5, "Option delta (ATM ~ 0.5)", minval = 0.05, maxval = 1.0, step = 0.05, group = G4)
+timeBars = input.int(15, "Time stop (candles)", minval = 1, group = G4)
+costOpt = input.float(1.3, "Cost per round trip (option points, 1 lot)", minval = 0.0, step = 0.1, group = G4)
+
+G5 = "Session"
+startHHMM = input.int(920, "First entry (HHMM, IST)", minval = 915, maxval = 1530, group = G5)
+endHHMM = input.int(1445, "Last entry (HHMM, IST)", minval = 915, maxval = 1530, group = G5)
+exitHHMM = input.int(1515, "Square off (HHMM, IST)", minval = 915, maxval = 1530, group = G5)
+skipLunch = input.bool(false, "Skip 11:30 - 13:00", group = G5)
+cooldown = input.int(5, "Candles between two signals", minval = 0, group = G5)
+maxDay = input.int(6, "Most signals a day", minval = 1, group = G5)
+
+G6 = "Display"
+showEma = input.bool(true, "EMAs", group = G6)
+showAvg = input.bool(true, "Session average", group = G6)
+showBands = input.bool(true, "Fade bands (fade style)", group = G6)
+showOr = input.bool(true, "Opening range (opening-range style)", group = G6)
+showSig = input.bool(true, "Signals", group = G6)
+showTrade = input.bool(true, "Target and stop of the last signal", group = G6)
+showDash = input.bool(true, "Dashboard", group = G6)
+statsFrom = input.time(timestamp("01 Jan 2020 00:00 +0530"), "Statistics from", group = G6)
+dashPosIn = input.string("Bottom right", "Dashboard position", options = ["Top right", "Bottom right", "Top left", "Bottom left"], group = G6)
+
+// ───────────────────────────────────────────── colours ─────────────────────────────────────────────
+cUp = #22a05a
+cDn = #dc3f54
+cGold = #d4a017
+cBlue = #3b82f6
+cGrey = #8a93a5
+
+// ───────────────────────────────────────────── series ─────────────────────────────────────────────
+tz = "Asia/Kolkata"
+atrV = ta.atr(14)
+emaF = ta.ema(close, emaFastLen)
+emaS = ta.ema(close, emaSlowLen)
+htfEma = request.security(syminfo.tickerid, htfTf, ta.ema(close, htfLen)[1], lookahead = barmerge.lookahead_on)
+lowPb = ta.lowest(low, pbBars)
+highPb = ta.highest(high, pbBars)
+targetPts = targetOpt / delta
+stopPts = stopOpt / delta
+
+toMin(int hhmm) =>
+    math.floor(hhmm / 100) * 60 + hhmm % 100 - 555
+startMin = toMin(startHHMM)
+endMin = toMin(endHHMM)
+exitMin = toMin(exitHHMM)
+tMin = hour(time, tz) * 60 + minute(time, tz) - 555
+dayId = year(time, tz) * 10000 + month(time, tz) * 100 + dayofmonth(time, tz)
+newDay = bar_index == 0 or dayId != dayId[1]
+
+// ───────────────────────────────────────────── session average, its band, the opening range ─────────────────────────────────────────────
+var float sPV = 0.0
+var float sV = 0.0
+var float sTP = 0.0
+var float sN = 0.0
+var float sSq = 0.0
+var float orH = na
+var float orL = na
+var float orHi = na
+var float orLo = na
+if newDay
+    sPV := 0.0
+    sV := 0.0
+    sTP := 0.0
+    sN := 0.0
+    sSq := 0.0
+    orH := high
+    orL := low
+    orHi := na
+    orLo := na
+tp = hlc3
+sPV += tp * nz(volume)
+sV += nz(volume)
+sTP += tp
+sN += 1
+avgV = sV > 0 ? sPV / sV : sTP / sN
+sSq += math.pow(tp - avgV, 2)
+sdV = math.sqrt(sSq / sN)
+bandHi = avgV + bandK * sdV
+bandLo = avgV - bandK * sdV
+if tMin < orbMins
+    if not newDay
+        orH := math.max(orH, high)
+        orL := math.min(orL, low)
+else
+    orHi := orH
+    orLo := orL
+
+// ───────────────────────────────────────────── the setups ─────────────────────────────────────────────
+bool longOk = false
+bool shortOk = false
+if not na(atrV) and not na(emaS) and bar_index >= slopeBars
+    if mode == "Trend pullback"
+        bool regL = emaF > emaS and emaS > emaS[slopeBars] and (not useAvg or close > avgV)
+        bool regS = emaF < emaS and emaS < emaS[slopeBars] and (not useAvg or close < avgV)
+        if useHtf
+            regL := regL and not na(htfEma) and close > htfEma
+            regS := regS and not na(htfEma) and close < htfEma
+        bool pbL = (lowPb <= emaS + pbTol * atrV or lowPb <= avgV + pbTol * atrV) and close > emaS
+        bool pbS = (highPb >= emaS - pbTol * atrV or highPb >= avgV - pbTol * atrV) and close < emaS
+        bool trL = close > high[1] and close > open and close > emaF
+        bool trS = close < low[1] and close < open and close < emaF
+        longOk := regL and pbL and trL and math.abs(close - avgV) <= maxExt * atrV
+        shortOk := regS and pbS and trS and math.abs(close - avgV) <= maxExt * atrV
+    else if mode == "Fade to average"
+        bool flat = math.abs(emaS - emaS[slopeBars]) / slopeBars < flatAtr * atrV
+        if flat and sdV > 0
+            longOk := low < bandLo and close > bandLo and close > open
+            shortOk := high > bandHi and close < bandHi and close < open
+    else
+        if not na(orHi)
+            longOk := close > orHi and close[1] <= orHi and close > avgV
+            shortOk := close < orLo and close[1] >= orLo and close < avgV
+
+// ───────────────────────────────────────────── virtual trades and their statistics ─────────────────────────────────────────────
+var array<int> tSide = array.new<int>()
+var array<float> tFill = array.new<float>()
+var array<int> tBars = array.new<int>()
+var array<int> tDay = array.new<int>()
+var array<bool> tCnt = array.new<bool>()
+var int stN = 0
+var int stWin = 0
+var int stTgt = 0
+var int stStop = 0
+var float stPts = 0.0
+var float stOpt = 0.0
+var float stGain = 0.0
+var float stLoss = 0.0
+var int todayN = 0
+var float todayOpt = 0.0
+var int todayId = 0
+if dayId != todayId
+    todayId := dayId
+    todayN := 0
+    todayOpt := 0.0
+
+if array.size(tSide) > 0
+    for j = array.size(tSide) - 1 to 0
+        int sd = array.get(tSide, j)
+        float fillPx = array.get(tFill, j)
+        if na(fillPx)
+            fillPx := open
+            array.set(tFill, j, fillPx)
+        int nb = array.get(tBars, j) + 1
+        array.set(tBars, j, nb)
+        float tgt = fillPx + sd * targetPts
+        float stp = fillPx - sd * stopPts
+        bool done = false
+        float pts = na
+        int how = 0
+        if timeframe.isintraday and (dayId != array.get(tDay, j) or tMin > exitMin)
+            pts := sd * (close[1] - fillPx)
+            done := true
+        else
+            if sd == 1
+                if low <= stp
+                    pts := math.min(open, stp) - fillPx
+                    done := true
+                    how := -1
+                else if high >= tgt
+                    pts := math.max(open, tgt) - fillPx
+                    done := true
+                    how := 1
+            else
+                if high >= stp
+                    pts := fillPx - math.max(open, stp)
+                    done := true
+                    how := -1
+                else if low <= tgt
+                    pts := fillPx - math.min(open, tgt)
+                    done := true
+                    how := 1
+            if not done and (nb >= timeBars or (timeframe.isintraday and tMin >= exitMin))
+                pts := sd * (close - fillPx)
+                done := true
+        if done
+            float opt = delta * pts - costOpt
+            if array.get(tCnt, j)
+                stN += 1
+                stWin += pts > 0 ? 1 : 0
+                stTgt += how == 1 ? 1 : 0
+                stStop += how == -1 ? 1 : 0
+                stPts += pts
+                stOpt += opt
+                stGain += opt > 0 ? opt : 0.0
+                stLoss += opt < 0 ? -opt : 0.0
+            if array.get(tDay, j) == dayId
+                todayOpt += opt
+            array.remove(tSide, j)
+            array.remove(tFill, j)
+            array.remove(tBars, j)
+            array.remove(tDay, j)
+            array.remove(tCnt, j)
+
+// ───────────────────────────────────────────── signals ─────────────────────────────────────────────
+var int lastSig = -100000
+var int dayCount = 0
+var int countDay = 0
+if dayId != countDay
+    countDay := dayId
+    dayCount := 0
+inTime = timeframe.isintraday ? tMin >= startMin and tMin <= endMin and not (skipLunch and tMin >= 135 and tMin < 225) : true
+var line lnT = na
+var line lnS = na
+var string lastTxt = "none yet"
+var int lastSide = 0
+bool sigL = false
+bool sigS = false
+if barstate.isconfirmed and inTime and bar_index - lastSig >= cooldown and dayCount < maxDay and (longOk != shortOk)
+    int sd = longOk ? 1 : -1
+    sigL := sd == 1
+    sigS := sd == -1
+    lastSig := bar_index
+    dayCount += 1
+    todayN += 1
+    array.push(tSide, sd)
+    array.push(tFill, na)
+    array.push(tBars, 0)
+    array.push(tDay, dayId)
+    array.push(tCnt, time >= statsFrom)
+    lastSide := sd
+    lastTxt := (sd == 1 ? "▲ LONG / buy CE " : "▼ SHORT / buy PE ") + str.format_time(time, "dd MMM HH:mm", tz)
+    if showSig
+        if sd == 1
+            label.new(bar_index, low - 0.3 * atrV, "▲", style = label.style_label_up, color = cUp, textcolor = color.white, size = size.small, tooltip = "LONG (buy the call) near " + str.tostring(close, format.mintick) + "\nTarget +" + str.tostring(targetOpt) + " option pts ≈ " + str.tostring(close + targetPts, format.mintick) + " on this chart\nStop -" + str.tostring(stopOpt) + " option pts ≈ " + str.tostring(close - stopPts, format.mintick) + "\nTime stop " + str.tostring(timeBars) + " candles")
+        else
+            label.new(bar_index, high + 0.3 * atrV, "▼", style = label.style_label_down, color = cDn, textcolor = color.white, size = size.small, tooltip = "SHORT (buy the put) near " + str.tostring(close, format.mintick) + "\nTarget +" + str.tostring(targetOpt) + " option pts ≈ " + str.tostring(close - targetPts, format.mintick) + " on this chart\nStop -" + str.tostring(stopOpt) + " option pts ≈ " + str.tostring(close + stopPts, format.mintick) + "\nTime stop " + str.tostring(timeBars) + " candles")
+    if showTrade
+        line.delete(lnT)
+        line.delete(lnS)
+        lnT := line.new(bar_index, close + sd * targetPts, bar_index + timeBars, close + sd * targetPts, color = cUp, style = line.style_dashed)
+        lnS := line.new(bar_index, close - sd * stopPts, bar_index + timeBars, close - sd * stopPts, color = cDn, style = line.style_dashed)
+
+// ───────────────────────────────────────────── plots ─────────────────────────────────────────────
+plot(showEma and mode == "Trend pullback" ? emaF : na, "Fast EMA", color = color.new(cBlue, 20))
+plot(showEma and mode == "Trend pullback" ? emaS : na, "Slow EMA", color = color.new(cGold, 10), linewidth = 2)
+plot(showAvg and timeframe.isintraday ? avgV : na, "Session average", color = color.new(cGrey, 10), linewidth = 2, style = plot.style_linebr)
+plot(showBands and mode == "Fade to average" and timeframe.isintraday ? bandHi : na, "Upper band", color = color.new(cDn, 40), style = plot.style_linebr)
+plot(showBands and mode == "Fade to average" and timeframe.isintraday ? bandLo : na, "Lower band", color = color.new(cUp, 40), style = plot.style_linebr)
+plot(showOr and mode == "Opening range breakout" ? orHi : na, "Opening range high", color = color.new(cUp, 30), style = plot.style_linebr, linewidth = 2)
+plot(showOr and mode == "Opening range breakout" ? orLo : na, "Opening range low", color = color.new(cDn, 30), style = plot.style_linebr, linewidth = 2)
+
+// ───────────────────────────────────────────── alerts (accepted by SAHI; notifications arrive when SAHI enables them) ──────────
+alertcondition(sigL, "Scalper long", "Trade Easy Scalper: LONG (buy CE) on {{ticker}} at {{close}}")
+alertcondition(sigS, "Scalper short", "Trade Easy Scalper: SHORT (buy PE) on {{ticker}} at {{close}}")
+
+// ───────────────────────────────────────────── dashboard ─────────────────────────────────────────────
+dashPos = dashPosIn == "Top right" ? position.top_right : dashPosIn == "Top left" ? position.top_left : dashPosIn == "Bottom left" ? position.bottom_left : position.bottom_right
+var table dash = table.new(dashPos, 2, 10, bgcolor = color.new(#0f172a, 8), border_color = color.new(#334155, 0), border_width = 1, frame_color = color.new(#334155, 0), frame_width = 1)
+cell(int r, string a, string b, color tc) =>
+    table.cell(dash, 0, r, a, text_color = color.new(#cbd5e1, 0), text_size = size.small, text_halign = text.align_left)
+    table.cell(dash, 1, r, b, text_color = tc, text_size = size.small, text_halign = text.align_left)
+
+if showDash and barstate.islast
+    color w = color.new(#e2e8f0, 0)
+    float avgOpt = stN > 0 ? stOpt / stN : na
+    float beWin = (stopOpt + costOpt) / (targetOpt + stopOpt)
+    cell(0, "Trade Easy Scalper", "© Lakshya Babel", color.new(#93c5fd, 0))
+    cell(1, "Style", mode, w)
+    cell(2, "Target / stop", "+" + str.tostring(targetOpt) + " / -" + str.tostring(stopOpt) + " option pts = " + str.tostring(targetPts, "#.#") + " / " + str.tostring(stopPts, "#.#") + " chart pts", w)
+    cell(3, "Break-even win rate", str.tostring(100 * beWin, "#") + "% (after " + str.tostring(costOpt) + " pts cost)", w)
+    cell(4, "Last signal", lastTxt, lastSide == 1 ? cUp : lastSide == -1 ? cDn : cGrey)
+    cell(5, "Today", str.tostring(todayN) + " signals · " + str.tostring(todayOpt, "#.#") + " option pts after costs", todayOpt > 0 ? cUp : todayOpt < 0 ? cDn : cGrey)
+    cell(6, "History on this chart", stN > 0 ? str.tostring(stN) + " trades · win " + str.tostring(100.0 * stWin / stN, "#") + "% · target first " + str.tostring(100.0 * stTgt / stN, "#") + "%" : "no closed trades yet", w)
+    cell(7, "   Average per trade", stN > 0 ? str.tostring(stPts / stN, "#.##") + " chart pts · " + str.tostring(avgOpt, "#.##") + " option pts after costs" : "-", stN > 0 ? (avgOpt > 0 ? cUp : cDn) : cGrey)
+    cell(8, "   Profit factor (after costs)", stLoss > 0 ? str.tostring(stGain / stLoss, "#.##") : "-", stLoss > 0 ? (stGain > stLoss ? cUp : cDn) : cGrey)
+    cell(9, "   Option points are", "estimated with the delta; real premiums also move with time and volatility", cGrey)

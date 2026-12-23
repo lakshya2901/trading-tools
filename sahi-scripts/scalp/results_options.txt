@@ -1,0 +1,26 @@
+Real-option test: NIFTY scalper signals traded on the ATM weekly option (Groww 1-minute premiums), 1 lot, costs included
+
+FULL                           +5 / -5, 15 min    in-sample trades 524  win  48%  gross -0.18  NET -1.46 +/- 0.42 option pts
+FULL                           +5 / -5, 15 min    UNSEEN    trades 260  win  48%  gross -0.23  NET -1.59 +/- 0.61 option pts
+FULL                           +10 / -5, 15 min   in-sample trades 524  win  38%  gross +0.15  NET -1.13 +/- 0.57 option pts
+FULL                           +10 / -5, 15 min   UNSEEN    trades 260  win  35%  gross +0.20  NET -1.16 +/- 0.87 option pts
+FULL                           +10 / -10, 20 min  in-sample trades 524  win  51%  gross +0.29  NET -0.99 +/- 0.76 option pts
+FULL                           +10 / -10, 20 min  UNSEEN    trades 260  win  49%  gross -0.11  NET -1.47 +/- 1.21 option pts
+FULL                           +5 / -3, 10 min    in-sample trades 524  win  37%  gross -0.02  NET -1.30 +/- 0.33 option pts
+FULL                           +5 / -3, 10 min    UNSEEN    trades 260  win  33%  gross -0.32  NET -1.68 +/- 0.46 option pts
+FULL + 15-min EMA              +5 / -5, 15 min    in-sample trades 473  win  47%  gross -0.24  NET -1.50 +/- 0.44 option pts
+FULL + 15-min EMA              +5 / -5, 15 min    UNSEEN    trades 243  win  50%  gross -0.02  NET -1.37 +/- 0.63 option pts
+FULL + 15-min EMA              +10 / -5, 15 min   in-sample trades 473  win  37%  gross +0.09  NET -1.17 +/- 0.60 option pts
+FULL + 15-min EMA              +10 / -5, 15 min   UNSEEN    trades 243  win  36%  gross +0.38  NET -0.97 +/- 0.91 option pts
+FULL + 15-min EMA              +10 / -10, 20 min  in-sample trades 473  win  54%  gross +0.76  NET -0.51 +/- 0.79 option pts
+FULL + 15-min EMA              +10 / -10, 20 min  UNSEEN    trades 243  win  51%  gross +0.34  NET -1.01 +/- 1.24 option pts
+FULL + 15-min EMA              +5 / -3, 10 min    in-sample trades 473  win  37%  gross -0.07  NET -1.33 +/- 0.34 option pts
+FULL + 15-min EMA              +5 / -3, 10 min    UNSEEN    trades 243  win  36%  gross -0.10  NET -1.46 +/- 0.48 option pts
+coin-flip side (FULL's times)  +5 / -5, 15 min    in-sample trades 524  win  48%  gross -0.16  NET -1.43 +/- 0.42 option pts
+coin-flip side (FULL's times)  +5 / -5, 15 min    UNSEEN    trades 260  win  50%  gross -0.04  NET -1.40 +/- 0.61 option pts
+coin-flip side (FULL's times)  +10 / -5, 15 min   in-sample trades 524  win  35%  gross -0.24  NET -1.51 +/- 0.56 option pts
+coin-flip side (FULL's times)  +10 / -5, 15 min   UNSEEN    trades 260  win  36%  gross +0.43  NET -0.93 +/- 0.88 option pts
+coin-flip side (FULL's times)  +10 / -10, 20 min  in-sample trades 524  win  48%  gross -0.36  NET -1.63 +/- 0.75 option pts
+coin-flip side (FULL's times)  +10 / -10, 20 min  UNSEEN    trades 260  win  49%  gross -0.12  NET -1.48 +/- 1.21 option pts
+coin-flip side (FULL's times)  +5 / -3, 10 min    in-sample trades 524  win  40%  gross +0.15  NET -1.12 +/- 0.33 option pts
+coin-flip side (FULL's times)  +5 / -3, 10 min    UNSEEN    trades 260  win  34%  gross -0.29  NET -1.65 +/- 0.46 option pts
