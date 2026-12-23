@@ -838,10 +838,11 @@ let _toastStartedAt = 0;
 let _toastBound = false;
 let _lastAnnouncedMsg = '';
 
-// Sahi's trading terminal (web.sahi.com) has no link to a stock, so this opens the stock on Sahi's own chart page,
-// where a signed-in SAHI account can trade from the chart.
-function buildSahiUrl(s) {
-  return `https://sahicharts.com/charts?symbol=${encodeURIComponent(String(s.s))}`;
+// Groww's page for a stock (price, chart, Buy / Sell) or, with optionChain, its option chain. The page name comes from the
+// server (s.gw); a stock it does not know falls back to a name made from the company's.
+function buildGrowwUrl(s, optionChain) {
+  const slug = s.gw || String(s.n || s.s).toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `https://groww.in/${optionChain ? 'options' : 'stocks'}/${slug}`;
 }
 
 function flashCardAttr(cardEl, attr, durationMs = 1300) {
@@ -974,7 +975,7 @@ function handleCopyResult(ok, sym, cardEl) {
       kind: 'copy',
       ico: '✓',
       msg: `Copied ${sym}`,
-      sub: 'Paste in broker · ⌘+Click opens Sahi',
+      sub: 'Paste in broker · ⌘+Click opens Groww',
     });
   } else {
     flashCardAttr(cardEl, 'data-copy-err', 1300);
@@ -1005,16 +1006,16 @@ async function copyStockCode(sym, cardEl) {
   handleCopyResult(ok, code, cardEl);
 }
 
-function openSahiStockTab(s, cardEl) {
+function openGrowwStockTab(s, cardEl, optionChain) {
   if (!s || !s.s || s._anchor) return;
-  const url = buildSahiUrl(s);
+  const url = buildGrowwUrl(s, optionChain);
   window.open(url, '_blank', 'noopener,noreferrer');
   flashCardAttr(cardEl, 'data-opened', 1400);
   showActionToast({
     kind: 'open',
     ico: '↗',
-    msg: `Opening ${s.s} in Sahi`,
-    sub: 'Sahi chart · sign in to SAHI to trade from it',
+    msg: `Opening ${s.s} in Groww`,
+    sub: optionChain ? 'Groww option chain' : 'Groww stock page · ⌘+⇧+Click for the option chain',
     durationMs: 2800,
   });
 }
@@ -1121,7 +1122,7 @@ function bindInteractions() {
       if (s && !s._anchor) {
         if (e.metaKey || e.ctrlKey) {
           e.preventDefault();
-          openSahiStockTab(s, card);
+          openGrowwStockTab(s, card, e.shiftKey);
           return;
         }
         copyStockCode(s.s, card);

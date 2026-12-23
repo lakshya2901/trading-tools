@@ -30,6 +30,8 @@ const { createDashboardServer } = require('../server/server');
 const { createSampleDataset } = require('../../data/sample-fixture');
 // name + sector of each F&O stock, for a stock list built from the broker (which has neither)
 const FNO_STOCKS = require('../market/fno-sectors.json');
+// the name Groww uses in its page addresses (groww.in/stocks/<name>), for the Cmd+click shortcut; built by scripts/refresh-groww-pages.js
+const GROWW_PAGES = require('../market/groww-pages.json');
 const { printDryRunSummary } = require('./dry-run-printer');
 
 class TredyeFlowService {
@@ -558,6 +560,7 @@ class TredyeFlowService {
         n: c.name || c.symbol,
         et: inst?.exchangeToken || null,
         isin: inst?.isin || null,
+        gw: GROWW_PAGES[c.symbol] || null,
         sec: String(c.sector || 'OTHER').toUpperCase(),
         g: isBull ? 'bull' : 'bear',
         c: Number(chg.toFixed(2)),

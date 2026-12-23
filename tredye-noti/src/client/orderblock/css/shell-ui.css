@@ -908,7 +908,7 @@ body.rail-expanded .ob-top-bar {
   }
 }
 
-/* ================= CLICK TO COPY & CMD+CLICK SAHI FEEDBACK ================= */
+/* ================= CLICK TO COPY & CMD+CLICK GROWW FEEDBACK ================= */
 .tile[data-copied="1"], .ticket[data-copied="1"], .anom[data-copied="1"] {
   outline: 2px solid #19E58C !important;
   outline-offset: 1px;

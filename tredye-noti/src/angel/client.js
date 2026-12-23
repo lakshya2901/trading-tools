@@ -72,6 +72,9 @@ function parseAngelTime(s) {
   return Date.UTC(Number(m[3]), mon, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6])) - IST_OFFSET_MS;
 }
 
+// the exchange lists its own test contracts (011NSETEST, 021NSETEST...) beside the real stocks: they are not stocks
+const TEST_UNDERLYING = /NSETEST$/;
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 class AngelError extends Error {
@@ -336,7 +339,7 @@ class AngelClient {
         this.symbolByInstrumentKey.set(item.key, item.sym);
         this.symbolByInstrumentKey.set(String(item.instrumentToken), item.sym);
       }
-      this.futuresBySymbol = new Map(Object.entries(raw.futures || {}));
+      this.futuresBySymbol = new Map(Object.entries(raw.futures || {}).filter(([k]) => !TEST_UNDERLYING.test(k)));
       this.instrumentsLoadedAt = Number(raw.loadedAt || 0);
       return this.instrumentBySymbol.size > 0;
     } catch {
@@ -372,7 +375,7 @@ class AngelClient {
         } else if (r.exch_seg === 'NFO' && r.instrumenttype === 'FUTSTK') {
           const under = String(r.name || '').toUpperCase().trim();
           const expiry = parseAngelExpiry(r.expiry);
-          if (!under || !expiry) continue;
+          if (!under || !expiry || TEST_UNDERLYING.test(under)) continue;
           const list = futs.get(under) || [];
           list.push({ key: `NFO:${r.symbol}`, tradingSymbol: String(r.symbol).toUpperCase(), instrumentToken: String(r.token), expiry, lot: Number(r.lotsize || 1) });
           futs.set(under, list);
