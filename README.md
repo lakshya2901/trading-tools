@@ -9,6 +9,7 @@ Two programs, one brand: **Trade Easy** (sector rotation, Smart Money, volume su
 | `market-lab/` | **Trade Easy**, built on [market-lab](https://github.com/heysanjeevv/market-lab) (MIT), extended with: sector rotation across all ~2,450 listed stocks, a four-quadrant trend-cycle chart, news scoring and a news-to-price forecast, live volume surges (buying, selling, gone quiet) joined with news, a **three-lens stock scorecard** (fundamental, sentiment, technical, read side by side), and a Smart Money ranking toggle (price structure or order flow). |
 | `tredye-noti/` | **Trade Easy Flow**, built on [tredye-noti](https://github.com/rohitprasad-code/tredye-noti), extended with an **Angel One** market-data provider (`src/angel/client.js`) and Setup Score as the default sort. |
 | `backtests/` | Entry-time backtests: on the stocks (5-minute bars) and on real option premiums from Groww's backtesting API. Results are in `backtests/out` and `backtests/cache`. |
+| `sahi-scripts/` | **Trade Easy Confluence**, an indicator for SAHI Charts (SahiScript, Pine v6): regime (200 EMA + BOS/CHoCH), location (order block, VWAP, previous-day levels), trigger (Supertrend flip, RSI divergence, volume spike). It doesn't repaint, shows its own on-chart statistics, and comes with a backtest. |
 | `openalgo-strategies/` | An order-block strategy script for OpenAlgo's `/python` tab (Analyzer Mode first). |
 | `trading.sh`, `*.command` | One command to start, stop and check both programs. |
 

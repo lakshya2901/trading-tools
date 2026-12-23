@@ -1,0 +1,650 @@
+//@version=6
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Trade Easy · Confluence  (Regime + Location + Trigger)            © 2026 · Made with ♥ by Lakshya Babel
+// For SAHI Charts (SahiScript, Pine v6 compatible). Paste on web.sahi.com: Indicators > New script > Save.
+//
+// A signal needs three independent things to agree, so no single indicator decides:
+//   1. REGIME    long or short?        200 EMA and/or market structure (BOS / CHoCH), optional higher-timeframe EMA
+//   2. LOCATION  where?                a fresh order block, the session VWAP, or yesterday's high / low / close
+//   3. TRIGGER   when?                 Supertrend flip, RSI divergence, or a volume spike in the trade's direction
+//
+// No repainting: swing points are confirmed only after their right-side candles close, order blocks exist only once
+// structure breaks, and signals print only on a closed candle. A signal you see will never move or vanish later.
+//
+// The rules are identical to the Python backtest in sahi-scripts/backtest/engine.py. On 220 F&O stocks
+// (Sep–Dec 2026) the full confluence beat a lone trigger on every timeframe, but net of costs it was break-even at
+// best (30-minute) and negative on 5-minute candles. Use it to filter ideas, not as an automatic system.
+// The table at the bottom right shows the same statistics for whatever stock and timeframe you are looking at.
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+indicator("Trade Easy Confluence", shorttitle = "TE Confluence", overlay = true, max_bars_back = 1000, max_boxes_count = 200, max_lines_count = 300, max_labels_count = 300)
+
+// ───────────────────────────────────────────── inputs ─────────────────────────────────────────────
+G1 = "1 · Regime: long or short?"
+regimeMode = input.string("EMA + Structure", "Regime", options = ["EMA + Structure", "EMA only", "Structure only", "Off"], group = G1)
+emaLen = input.int(200, "EMA length", minval = 2, group = G1)
+pivLen = input.int(5, "Swing size (candles each side)", minval = 2, maxval = 20, group = G1)
+useHtf = input.bool(false, "Also require the higher-timeframe EMA", group = G1)
+htfTf = input.timeframe("60", "Higher timeframe", group = G1)
+htfLen = input.int(50, "Higher-timeframe EMA length", minval = 2, group = G1)
+
+G2 = "2 · Location: where?"
+needLoc = input.bool(true, "Require a location", group = G2)
+useOb = input.bool(true, "Order blocks", group = G2)
+obFresh = input.bool(true, "Only the first touch of an order block counts", group = G2)
+obMaxAtr = input.float(3.0, "Ignore order blocks taller than (ATR)", minval = 0.5, step = 0.5, group = G2)
+obMaxAge = input.int(150, "Order block lifetime (candles)", minval = 10, group = G2)
+useVwap = input.bool(true, "Session VWAP", group = G2)
+useLevels = input.bool(true, "Previous day high / low / close", group = G2)
+touchTol = input.float(0.25, "Touch tolerance (ATR)", minval = 0.0, step = 0.05, group = G2)
+armBars = input.int(3, "A touch stays valid for (candles)", minval = 1, maxval = 20, group = G2)
+
+G3 = "3 · Trigger: when?"
+useSt = input.bool(true, "Supertrend flip", group = G3)
+stFactor = input.float(3.0, "Supertrend factor", minval = 0.5, step = 0.5, group = G3)
+stAtr = input.int(10, "Supertrend ATR length", minval = 1, group = G3)
+useDiv = input.bool(true, "RSI divergence", group = G3)
+rsiLen = input.int(14, "RSI length", minval = 2, group = G3)
+divLeft = input.int(5, "Divergence pivot: candles left", minval = 1, group = G3)
+divRight = input.int(2, "Divergence pivot: candles right (lag)", minval = 1, group = G3)
+divMin = input.int(5, "Divergence: min candles between lows", minval = 1, group = G3)
+divMax = input.int(60, "Divergence: max candles between lows", minval = 2, group = G3)
+useVol = input.bool(true, "Volume spike", group = G3)
+volMult = input.float(2.0, "Volume spike: times the average", minval = 1.0, step = 0.25, group = G3)
+volLen = input.int(20, "Volume average length", minval = 2, group = G3)
+trigNeed = input.int(1, "Triggers needed", minval = 1, maxval = 3, group = G3)
+candleOk = input.bool(true, "A long needs a green candle, a short a red one", group = G3)
+
+G4 = "Session and risk"
+startHHMM = input.int(930, "First signal (HHMM, IST)", minval = 915, maxval = 1530, group = G4)
+endHHMM = input.int(1445, "Last signal (HHMM, IST)", minval = 915, maxval = 1530, group = G4)
+exitHHMM = input.int(1515, "Square off (HHMM, IST)", minval = 915, maxval = 1530, group = G4)
+cooldown = input.int(6, "Candles between two signals on the same side", minval = 0, group = G4)
+slBuf = input.float(0.10, "Stop buffer (ATR)", minval = 0.0, step = 0.05, group = G4)
+slLook = input.int(5, "Stop beyond the extreme of the last (candles)", minval = 1, group = G4)
+minRisk = input.float(0.25, "Minimum stop distance (ATR)", minval = 0.0, step = 0.05, group = G4)
+maxRisk = input.float(3.0, "Skip the signal if the stop is farther than (ATR)", minval = 0.5, step = 0.25, group = G4)
+targetR = input.float(2.0, "Target (R multiple)", minval = 0.5, step = 0.5, group = G4)
+beAt1R = input.bool(false, "Move the stop to entry once 1R is reached", group = G4)
+costPct = input.float(0.08, "Round-trip cost for the statistics (% of price)", minval = 0.0, step = 0.01, group = G4)
+
+G5 = "Display"
+showEma = input.bool(true, "EMA", group = G5)
+showVwap = input.bool(true, "VWAP", group = G5)
+showSt = input.bool(false, "Supertrend line", group = G5)
+showOb = input.bool(true, "Order blocks", group = G5)
+showStruct = input.bool(true, "BOS / CHoCH", group = G5)
+showLevels = input.bool(true, "Previous day high / low / close", group = G5)
+showSig = input.bool(true, "Signals", group = G5)
+showTrade = input.bool(true, "Entry, stop and target of the last signal", group = G5)
+showDash = input.bool(true, "Dashboard", group = G5)
+statsFrom = input.time(timestamp("01 Jan 2020 00:00 +0530"), "Statistics from", group = G5)
+statsTo = input.time(timestamp("31 Dec 2099 23:59 +0530"), "Statistics to", group = G5)
+dashPosIn = input.string("Bottom right", "Dashboard position", options = ["Top right", "Bottom right", "Top left", "Bottom left"], group = G5)
+
+// ───────────────────────────────────────────── colours ─────────────────────────────────────────────
+cUp = #22a05a
+cDn = #dc3f54
+cGold = #d4a017
+cBlue = #3b82f6
+cGrey = #8a93a5
+
+// ───────────────────────────────────────────── series ─────────────────────────────────────────────
+tz = "Asia/Kolkata"
+atrV = ta.atr(14)
+emaV = ta.ema(close, emaLen)
+[stLine, stDir] = ta.supertrend(stFactor, stAtr)
+rsiV = ta.rsi(close, rsiLen)
+volAvg = ta.sma(nz(volume), volLen)[1]
+lowN = ta.lowest(low, slLook)
+highN = ta.highest(high, slLook)
+htfEma = request.security(syminfo.tickerid, htfTf, ta.ema(close, htfLen)[1], lookahead = barmerge.lookahead_on)
+isIntra = timeframe.isintraday
+
+toMin(int hhmm) =>
+    math.floor(hhmm / 100) * 60 + hhmm % 100 - 555
+startMin = toMin(startHHMM)
+endMin = toMin(endHHMM)
+exitMin = toMin(exitHHMM)
+tMin = hour(time, tz) * 60 + minute(time, tz) - 555
+dayId = year(time, tz) * 10000 + month(time, tz) * 100 + dayofmonth(time, tz)
+newDay = bar_index == 0 or dayId != dayId[1]
+
+// a swing point: strictly beyond every candle within L before and R after; known R candles later
+pivHigh(float src, int L, int R) =>
+    float res = na
+    if bar_index >= L + R
+        float v = src[R]
+        bool ok = not na(v)
+        if ok
+            for k = 1 to L
+                if src[R + k] >= v
+                    ok := false
+                    break
+        if ok
+            for k = 0 to R - 1
+                if src[k] >= v
+                    ok := false
+                    break
+        res := ok ? v : na
+    res
+
+pivLow(float src, int L, int R) =>
+    float res = na
+    if bar_index >= L + R
+        float v = src[R]
+        bool ok = not na(v)
+        if ok
+            for k = 1 to L
+                if src[R + k] <= v
+                    ok := false
+                    break
+        if ok
+            for k = 0 to R - 1
+                if src[k] <= v
+                    ok := false
+                    break
+        res := ok ? v : na
+    res
+
+addKind(string s, string k) =>
+    s == "" ? k : s + "+" + k
+
+ph = pivHigh(high, pivLen, pivLen)
+pl = pivLow(low, pivLen, pivLen)
+rph = pivHigh(rsiV, divLeft, divRight)
+rpl = pivLow(rsiV, divLeft, divRight)
+
+// ───────────────────────────────────────────── session VWAP and yesterday's levels ─────────────────────────────────────────────
+var float cumPV = 0.0
+var float cumV = 0.0
+var float dHi = na
+var float dLo = na
+var float pdh = na
+var float pdl = na
+var float pdc = na
+if newDay
+    if bar_index > 0
+        pdh := dHi
+        pdl := dLo
+        pdc := close[1]
+    cumPV := 0.0
+    cumV := 0.0
+    dHi := high
+    dLo := low
+else
+    dHi := math.max(dHi, high)
+    dLo := math.min(dLo, low)
+cumPV += hlc3 * nz(volume)
+cumV += nz(volume)
+vwapV = cumV > 0 ? cumPV / cumV : hlc3
+
+// ───────────────────────────────────────────── market structure and order blocks ─────────────────────────────────────────────
+var int trend = 0
+var float shPx = na
+var int shBar = na
+var bool shBroken = true
+var float slPx = na
+var int slBar = na
+var bool slBroken = true
+var array<float> bTop = array.new<float>()
+var array<float> bBot = array.new<float>()
+var array<int> bAt = array.new<int>()
+var array<bool> bUsed = array.new<bool>()
+var array<box> bBox = array.new<box>()
+var array<float> sTop = array.new<float>()
+var array<float> sBot = array.new<float>()
+var array<int> sAt = array.new<int>()
+var array<bool> sUsed = array.new<bool>()
+var array<box> sBox = array.new<box>()
+
+if not na(ph)
+    shPx := ph
+    shBar := bar_index - pivLen
+    shBroken := false
+if not na(pl)
+    slPx := pl
+    slBar := bar_index - pivLen
+    slBroken := false
+
+if not shBroken and close > shPx
+    bool isChoch = trend == -1
+    trend := 1
+    shBroken := true
+    int dist = bar_index - shBar
+    int kBest = 1
+    if dist > 1
+        float mn = na
+        int lim = math.min(dist - 1, 300)
+        for k = 1 to lim
+            if na(mn) or low[k] < mn
+                mn := low[k]
+                kBest := k
+    float oLo = low[kBest]
+    float oHi = high[kBest]
+    if not na(atrV) and oHi - oLo <= obMaxAtr * atrV
+        array.push(bTop, oHi)
+        array.push(bBot, oLo)
+        array.push(bAt, bar_index)
+        array.push(bUsed, false)
+        array.push(bBox, showOb ? box.new(bar_index - kBest, oHi, bar_index, oLo, border_color = color.new(cUp, 40), bgcolor = color.new(cUp, 85)) : na)
+    if showStruct
+        line.new(shBar, shPx, bar_index, shPx, color = color.new(cUp, 30), style = line.style_dashed, width = 1)
+        label.new(math.round((shBar + bar_index) / 2), shPx, isChoch ? "CHoCH" : "BOS", style = label.style_label_down, color = color.new(color.white, 100), textcolor = cUp, size = size.tiny)
+
+if not slBroken and close < slPx
+    bool isChoch = trend == 1
+    trend := -1
+    slBroken := true
+    int dist = bar_index - slBar
+    int kBest = 1
+    if dist > 1
+        float mx = na
+        int lim = math.min(dist - 1, 300)
+        for k = 1 to lim
+            if na(mx) or high[k] > mx
+                mx := high[k]
+                kBest := k
+    float oLo = low[kBest]
+    float oHi = high[kBest]
+    if not na(atrV) and oHi - oLo <= obMaxAtr * atrV
+        array.push(sTop, oHi)
+        array.push(sBot, oLo)
+        array.push(sAt, bar_index)
+        array.push(sUsed, false)
+        array.push(sBox, showOb ? box.new(bar_index - kBest, oHi, bar_index, oLo, border_color = color.new(cDn, 40), bgcolor = color.new(cDn, 85)) : na)
+    if showStruct
+        line.new(slBar, slPx, bar_index, slPx, color = color.new(cDn, 30), style = line.style_dashed, width = 1)
+        label.new(math.round((slBar + bar_index) / 2), slPx, isChoch ? "CHoCH" : "BOS", style = label.style_label_up, color = color.new(color.white, 100), textcolor = cDn, size = size.tiny)
+
+// ───────────────────────────────────────────── location ─────────────────────────────────────────────
+bool locL = false
+bool locS = false
+string kindL = ""
+string kindS = ""
+float obBotL = na
+float obTopS = na
+var int lastLocL = -100000
+var int lastLocS = -100000
+var string locKindL = ""
+var string locKindS = ""
+var float locObBotL = na
+var float locObTopS = na
+
+freeze(box bx) =>
+    if not na(bx)
+        box.set_right(bx, bar_index)
+        box.set_bgcolor(bx, color.new(cGrey, 92))
+        box.set_border_color(bx, color.new(cGrey, 70))
+
+if not na(atrV)
+    float tol = touchTol * atrV
+    bool hitOb = false
+    if array.size(bTop) > 0
+        for j = array.size(bTop) - 1 to 0
+            float top = array.get(bTop, j)
+            float bot = array.get(bBot, j)
+            int at = array.get(bAt, j)
+            if close < bot or bar_index - at > obMaxAge
+                freeze(array.get(bBox, j))
+                array.remove(bTop, j)
+                array.remove(bBot, j)
+                array.remove(bAt, j)
+                array.remove(bUsed, j)
+                array.remove(bBox, j)
+            else
+                if useOb and bar_index > at and low <= top and close >= bot and not (obFresh and array.get(bUsed, j))
+                    hitOb := true
+                    obBotL := na(obBotL) ? bot : math.min(obBotL, bot)
+                    array.set(bUsed, j, true)
+                box bx = array.get(bBox, j)
+                if not na(bx)
+                    box.set_right(bx, bar_index)
+        while array.size(bTop) > 10
+            freeze(array.get(bBox, 0))
+            array.remove(bTop, 0)
+            array.remove(bBot, 0)
+            array.remove(bAt, 0)
+            array.remove(bUsed, 0)
+            array.remove(bBox, 0)
+    if hitOb
+        locL := true
+        kindL := addKind(kindL, "OB")
+    bool hitObS = false
+    if array.size(sTop) > 0
+        for j = array.size(sTop) - 1 to 0
+            float top = array.get(sTop, j)
+            float bot = array.get(sBot, j)
+            int at = array.get(sAt, j)
+            if close > top or bar_index - at > obMaxAge
+                freeze(array.get(sBox, j))
+                array.remove(sTop, j)
+                array.remove(sBot, j)
+                array.remove(sAt, j)
+                array.remove(sUsed, j)
+                array.remove(sBox, j)
+            else
+                if useOb and bar_index > at and high >= bot and close <= top and not (obFresh and array.get(sUsed, j))
+                    hitObS := true
+                    obTopS := na(obTopS) ? top : math.max(obTopS, top)
+                    array.set(sUsed, j, true)
+                box bx = array.get(sBox, j)
+                if not na(bx)
+                    box.set_right(bx, bar_index)
+        while array.size(sTop) > 10
+            freeze(array.get(sBox, 0))
+            array.remove(sTop, 0)
+            array.remove(sBot, 0)
+            array.remove(sAt, 0)
+            array.remove(sUsed, 0)
+            array.remove(sBox, 0)
+    if hitObS
+        locS := true
+        kindS := addKind(kindS, "OB")
+    if useVwap and isIntra and tMin >= 15
+        if low <= vwapV + tol and close > vwapV
+            locL := true
+            kindL := addKind(kindL, "VWAP")
+        if high >= vwapV - tol and close < vwapV
+            locS := true
+            kindS := addKind(kindS, "VWAP")
+    if useLevels and not na(pdh)
+        if low <= pdh + tol and close > pdh
+            locL := true
+            kindL := addKind(kindL, "PDH")
+        if high >= pdh - tol and close < pdh
+            locS := true
+            kindS := addKind(kindS, "PDH")
+        if low <= pdl + tol and close > pdl
+            locL := true
+            kindL := addKind(kindL, "PDL")
+        if high >= pdl - tol and close < pdl
+            locS := true
+            kindS := addKind(kindS, "PDL")
+        if low <= pdc + tol and close > pdc
+            locL := true
+            kindL := addKind(kindL, "PDC")
+        if high >= pdc - tol and close < pdc
+            locS := true
+            kindS := addKind(kindS, "PDC")
+    if locL
+        lastLocL := bar_index
+        locKindL := kindL
+        locObBotL := obBotL
+    if locS
+        lastLocS := bar_index
+        locKindS := kindS
+        locObTopS := obTopS
+
+armedL = bar_index - lastLocL < armBars
+armedS = bar_index - lastLocS < armBars
+
+// ───────────────────────────────────────────── regime ─────────────────────────────────────────────
+emaL = not na(emaV) and close > emaV
+emaS = not na(emaV) and close < emaV
+bool regL = true
+bool regS = true
+if regimeMode == "EMA only"
+    regL := emaL
+    regS := emaS
+else if regimeMode == "Structure only"
+    regL := trend == 1
+    regS := trend == -1
+else if regimeMode == "EMA + Structure"
+    regL := emaL and trend == 1
+    regS := emaS and trend == -1
+if useHtf
+    regL := regL and not na(htfEma) and close > htfEma
+    regS := regS and not na(htfEma) and close < htfEma
+
+// ───────────────────────────────────────────── triggers ─────────────────────────────────────────────
+bool stL = false
+bool stS = false
+bool dvL = false
+bool dvS = false
+bool vlL = false
+bool vlS = false
+var int pLBar = na
+var float pLRsi = na
+var float pLLow = na
+var int pHBar = na
+var float pHRsi = na
+var float pHHigh = na
+if not na(atrV)
+    if useSt and not na(stDir[1])
+        stL := stDir == -1 and stDir[1] == 1
+        stS := stDir == 1 and stDir[1] == -1
+    if useDiv
+        if not na(rpl)
+            int p = bar_index - divRight
+            if not na(pLBar) and p - pLBar >= divMin and p - pLBar <= divMax and rsiV[divRight] > pLRsi and low[divRight] < pLLow
+                dvL := true
+            pLBar := p
+            pLRsi := rsiV[divRight]
+            pLLow := low[divRight]
+        if not na(rph)
+            int p = bar_index - divRight
+            if not na(pHBar) and p - pHBar >= divMin and p - pHBar <= divMax and rsiV[divRight] < pHRsi and high[divRight] > pHHigh
+                dvS := true
+            pHBar := p
+            pHRsi := rsiV[divRight]
+            pHHigh := high[divRight]
+    if useVol and not na(volAvg) and nz(volume) > volMult * volAvg and high > low
+        float rangePos = (close - low) / (high - low)
+        vlL := close > open and rangePos >= 0.5
+        vlS := close < open and rangePos <= 0.5
+nL = (stL ? 1 : 0) + (dvL ? 1 : 0) + (vlL ? 1 : 0)
+nS = (stS ? 1 : 0) + (dvS ? 1 : 0) + (vlS ? 1 : 0)
+trgTxt(bool a, bool b, bool c) =>
+    string s = ""
+    if a
+        s := addKind(s, "Supertrend")
+    if b
+        s := addKind(s, "RSI div")
+    if c
+        s := addKind(s, "Volume")
+    s
+
+// ───────────────────────────────────────────── virtual trades (on-chart statistics) ─────────────────────────────────────────────
+var array<int> tSide = array.new<int>()
+var array<float> tFill = array.new<float>()
+var array<float> tStop = array.new<float>()
+var array<float> tRisk = array.new<float>()
+var array<float> tTgt = array.new<float>()
+var array<bool> tHit = array.new<bool>()
+var array<int> tDay = array.new<int>()
+var array<bool> tCnt = array.new<bool>()
+var int stN = 0
+var int stWin = 0
+var int stHit1 = 0
+var int stTgt = 0
+var int stStop = 0
+var float stSumR = 0.0
+var float stSumNet = 0.0
+var float stGain = 0.0
+var float stLoss = 0.0
+
+if array.size(tSide) > 0
+    for j = array.size(tSide) - 1 to 0
+        int sd = array.get(tSide, j)
+        float fillPx = array.get(tFill, j)
+        float stp = array.get(tStop, j)
+        float rk = array.get(tRisk, j)
+        if na(fillPx)
+            fillPx := open
+            array.set(tFill, j, fillPx)
+            array.set(tTgt, j, fillPx + sd * targetR * rk)
+        float tgt = array.get(tTgt, j)
+        bool done = false
+        float ex = na
+        int how = 0
+        if isIntra and (dayId != array.get(tDay, j) or tMin > exitMin)
+            ex := close[1]
+            done := true
+        else
+            if sd == 1
+                if low <= stp
+                    ex := math.min(open, stp)
+                    done := true
+                    how := stp < fillPx ? -1 : 2
+                else
+                    if high >= fillPx + rk
+                        array.set(tHit, j, true)
+                    if high >= tgt
+                        ex := math.max(open, tgt)
+                        done := true
+                        how := 1
+            else
+                if high >= stp
+                    ex := math.max(open, stp)
+                    done := true
+                    how := stp > fillPx ? -1 : 2
+                else
+                    if low <= fillPx - rk
+                        array.set(tHit, j, true)
+                    if low <= tgt
+                        ex := math.min(open, tgt)
+                        done := true
+                        how := 1
+            if not done
+                if beAt1R and array.get(tHit, j)
+                    array.set(tStop, j, fillPx)
+                if isIntra and tMin >= exitMin
+                    ex := close
+                    done := true
+        if done
+            if array.get(tCnt, j)
+                float r = sd * (ex - fillPx) / rk
+                float net = r - costPct / (100.0 * rk / fillPx)
+                stN += 1
+                stWin += r > 0 ? 1 : 0
+                stHit1 += array.get(tHit, j) ? 1 : 0
+                stTgt += how == 1 ? 1 : 0
+                stStop += how == -1 ? 1 : 0
+                stSumR += r
+                stSumNet += net
+                stGain += net > 0 ? net : 0.0
+                stLoss += net < 0 ? -net : 0.0
+            array.remove(tSide, j)
+            array.remove(tFill, j)
+            array.remove(tStop, j)
+            array.remove(tRisk, j)
+            array.remove(tTgt, j)
+            array.remove(tHit, j)
+            array.remove(tDay, j)
+            array.remove(tCnt, j)
+
+// ───────────────────────────────────────────── signals ─────────────────────────────────────────────
+inTime = isIntra ? tMin >= startMin and tMin <= endMin : true
+var int lastSigL = -100000
+var int lastSigS = -100000
+var string lastTxt = "none yet"
+var float lastEntry = na
+var float lastStop = na
+var float lastTgt = na
+var int lastSide = 0
+var line lnE = na
+var line lnS = na
+var line lnT = na
+bool sigL = false
+bool sigS = false
+
+if not na(atrV) and barstate.isconfirmed and inTime
+    if regL and nL >= trigNeed and (not needLoc or armedL) and (not candleOk or close > open) and bar_index - lastSigL >= cooldown
+        float base = armedL and str.contains(locKindL, "OB") and not na(locObBotL) ? math.min(lowN, locObBotL) : lowN
+        float stop = base - slBuf * atrV
+        float risk = close - stop
+        if risk < minRisk * atrV
+            risk := minRisk * atrV
+            stop := close - risk
+        if risk <= maxRisk * atrV
+            sigL := true
+            lastSigL := bar_index
+            array.push(tSide, 1)
+            array.push(tFill, na)
+            array.push(tStop, stop)
+            array.push(tRisk, risk)
+            array.push(tTgt, na)
+            array.push(tHit, false)
+            array.push(tDay, dayId)
+            array.push(tCnt, time >= statsFrom and time <= statsTo)
+            string where = needLoc ? locKindL : (armedL ? locKindL : "-")
+            lastTxt := "▲ LONG " + str.format_time(time, "dd MMM HH:mm", tz) + "  ·  " + where + "  ·  " + trgTxt(stL, dvL, vlL)
+            lastEntry := close
+            lastStop := stop
+            lastTgt := close + targetR * risk
+            lastSide := 1
+            if showSig
+                label.new(bar_index, low - 0.3 * atrV, "▲", style = label.style_label_up, color = cUp, textcolor = color.white, size = size.small, tooltip = "LONG at about " + str.tostring(close, format.mintick) + "\nZone: " + where + "\nTrigger: " + trgTxt(stL, dvL, vlL) + "\nStop: " + str.tostring(stop, format.mintick) + "\nTarget " + str.tostring(targetR) + "R: " + str.tostring(close + targetR * risk, format.mintick))
+    if regS and nS >= trigNeed and (not needLoc or armedS) and (not candleOk or close < open) and bar_index - lastSigS >= cooldown
+        float base = armedS and str.contains(locKindS, "OB") and not na(locObTopS) ? math.max(highN, locObTopS) : highN
+        float stop = base + slBuf * atrV
+        float risk = stop - close
+        if risk < minRisk * atrV
+            risk := minRisk * atrV
+            stop := close + risk
+        if risk <= maxRisk * atrV
+            sigS := true
+            lastSigS := bar_index
+            array.push(tSide, -1)
+            array.push(tFill, na)
+            array.push(tStop, stop)
+            array.push(tRisk, risk)
+            array.push(tTgt, na)
+            array.push(tHit, false)
+            array.push(tDay, dayId)
+            array.push(tCnt, time >= statsFrom and time <= statsTo)
+            string where = needLoc ? locKindS : (armedS ? locKindS : "-")
+            lastTxt := "▼ SHORT " + str.format_time(time, "dd MMM HH:mm", tz) + "  ·  " + where + "  ·  " + trgTxt(stS, dvS, vlS)
+            lastEntry := close
+            lastStop := stop
+            lastTgt := close - targetR * risk
+            lastSide := -1
+            if showSig
+                label.new(bar_index, high + 0.3 * atrV, "▼", style = label.style_label_down, color = cDn, textcolor = color.white, size = size.small, tooltip = "SHORT at about " + str.tostring(close, format.mintick) + "\nZone: " + where + "\nTrigger: " + trgTxt(stS, dvS, vlS) + "\nStop: " + str.tostring(stop, format.mintick) + "\nTarget " + str.tostring(targetR) + "R: " + str.tostring(close - targetR * risk, format.mintick))
+    if showTrade and (sigL or sigS)
+        line.delete(lnE)
+        line.delete(lnS)
+        line.delete(lnT)
+        lnE := line.new(bar_index, lastEntry, bar_index + 12, lastEntry, color = cBlue, width = 1)
+        lnS := line.new(bar_index, lastStop, bar_index + 12, lastStop, color = cDn, style = line.style_dashed, width = 1)
+        lnT := line.new(bar_index, lastTgt, bar_index + 12, lastTgt, color = cUp, style = line.style_dashed, width = 1)
+
+// ───────────────────────────────────────────── plots ─────────────────────────────────────────────
+plot(showEma ? emaV : na, "EMA", color = color.new(cGold, 10), linewidth = 2)
+plot(showVwap and isIntra ? vwapV : na, "VWAP", color = color.new(cBlue, 20), linewidth = 1, style = plot.style_linebr)
+plot(showSt ? stLine : na, "Supertrend", color = stDir < 0 ? color.new(cUp, 30) : color.new(cDn, 30), linewidth = 1, style = plot.style_linebr)
+plot(showLevels and not newDay ? pdh : na, "Previous day high", color = color.new(cGrey, 30), style = plot.style_linebr)
+plot(showLevels and not newDay ? pdl : na, "Previous day low", color = color.new(cGrey, 30), style = plot.style_linebr)
+plot(showLevels and not newDay ? pdc : na, "Previous day close", color = color.new(cGrey, 60), style = plot.style_linebr)
+
+// ───────────────────────────────────────────── alerts (accepted by SAHI; notifications arrive when SAHI enables them) ──────────
+alertcondition(sigL, "Trade Easy long", "Trade Easy Confluence: LONG on {{ticker}} at {{close}}")
+alertcondition(sigS, "Trade Easy short", "Trade Easy Confluence: SHORT on {{ticker}} at {{close}}")
+if sigL
+    alert("Trade Easy Confluence: LONG " + syminfo.ticker + " at " + str.tostring(close, format.mintick), alert.freq_once_per_bar_close)
+if sigS
+    alert("Trade Easy Confluence: SHORT " + syminfo.ticker + " at " + str.tostring(close, format.mintick), alert.freq_once_per_bar_close)
+
+// ───────────────────────────────────────────── dashboard ─────────────────────────────────────────────
+dashPos = dashPosIn == "Top right" ? position.top_right : dashPosIn == "Top left" ? position.top_left : dashPosIn == "Bottom left" ? position.bottom_left : position.bottom_right
+var table dash = table.new(dashPos, 2, 12, bgcolor = color.new(#0f172a, 8), border_color = color.new(#334155, 0), border_width = 1, frame_color = color.new(#334155, 0), frame_width = 1)
+cell(int r, string a, string b, color tc) =>
+    table.cell(dash, 0, r, a, text_color = color.new(#cbd5e1, 0), text_size = size.small, text_halign = text.align_left)
+    table.cell(dash, 1, r, b, text_color = tc, text_size = size.small, text_halign = text.align_left)
+
+if showDash and barstate.islast
+    color w = color.new(#e2e8f0, 0)
+    string regTxt = regL ? "▲ longs only" : regS ? "▼ shorts only" : "● stand aside"
+    cell(0, "Trade Easy Confluence", "© Lakshya Babel", color.new(#93c5fd, 0))
+    cell(1, "1 · Regime", regTxt, regL ? cUp : regS ? cDn : cGrey)
+    cell(2, "   EMA " + str.tostring(emaLen), na(emaV) ? "warming up" : close > emaV ? "price above" : "price below", na(emaV) ? cGrey : close > emaV ? cUp : cDn)
+    cell(3, "   Structure", trend == 1 ? "up (last break up)" : trend == -1 ? "down (last break down)" : "not set", trend == 1 ? cUp : trend == -1 ? cDn : cGrey)
+    cell(4, "   Higher timeframe", useHtf ? (na(htfEma) ? "warming up" : close > htfEma ? "above EMA" : "below EMA") : "off", useHtf ? (close > htfEma ? cUp : cDn) : cGrey)
+    cell(5, "2 · Location", armedL ? "long zone: " + locKindL : armedS ? "short zone: " + locKindS : "no zone touched", armedL ? cUp : armedS ? cDn : cGrey)
+    cell(6, "3 · Trigger", nL > 0 ? "long: " + trgTxt(stL, dvL, vlL) : nS > 0 ? "short: " + trgTxt(stS, dvS, vlS) : "none on this candle", nL > 0 ? cUp : nS > 0 ? cDn : cGrey)
+    cell(7, "Last signal", lastTxt, lastSide == 1 ? cUp : lastSide == -1 ? cDn : cGrey)
+    cell(8, "   Entry · stop · target", na(lastEntry) ? "-" : str.tostring(lastEntry, format.mintick) + " · " + str.tostring(lastStop, format.mintick) + " · " + str.tostring(lastTgt, format.mintick), w)
+    float avgNet = stN > 0 ? stSumNet / stN : na
+    cell(9, "History on this chart", stN > 0 ? str.tostring(stN) + " trades · win " + str.tostring(100.0 * stWin / stN, "#") + "% · reached 1R " + str.tostring(100.0 * stHit1 / stN, "#") + "%" : "no closed trades yet", w)
+    cell(10, "   Average per trade", stN > 0 ? str.tostring(stSumR / stN, "#.##") + "R before costs · " + str.tostring(avgNet, "#.##") + "R after" : "-", stN > 0 ? (avgNet > 0 ? cUp : cDn) : cGrey)
+    cell(11, "   Profit factor (after costs)", stLoss > 0 ? str.tostring(stGain / stLoss, "#.##") : "-", stLoss > 0 ? (stGain > stLoss ? cUp : cDn) : cGrey)

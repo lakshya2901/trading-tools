@@ -17,3 +17,6 @@ backtests/cache/candles/
 backtests/cache/con_*.json
 backtests/cache/exp_*.json
 .DS_Store
+.venv-lint/
+sahi-scripts/backtest/out*/
+sahi-scripts/backtest/final_*/

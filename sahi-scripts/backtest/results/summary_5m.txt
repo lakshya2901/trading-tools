@@ -1,0 +1,80 @@
+A. trigger only (no regime, no location): 58132 trades
+B. regime + trigger (no location): 19955 trades
+C. FULL: regime + location + trigger: 10292 trades
+regime = 200 EMA only: 14971 trades
+regime = structure only: 15553 trades
+regime = both + 60m EMA: 7816 trades
+location = order block only: 726 trades
+location = VWAP only: 7124 trades
+location = previous-day levels only: 5323 trades
+order blocks: any touch, not only the first: 10508 trades
+trigger = Supertrend flip only: 2124 trades
+trigger = RSI divergence only: 179 trades
+trigger = volume spike only: 8798 trades
+two triggers must agree: 537 trades
+location valid 1 bar: 7890 trades
+location valid 6 bars: 12247 trades
+swing size 3: 10712 trades
+swing size 8: 10215 trades
+target 1R: 10292 trades
+target 3R: 10292 trades
+stop to breakeven at 1R: 10292 trades
+no candle-colour check: 10394 trades
+FULL + two triggers + target 3R: 537 trades
+FULL + entries before 12:15 only: 5446 trades
+FULL + before 12:15 + target 3R: 5446 trades
+
+sessions with trades: 68 (2026-09-15 to 2026-12-23); in-sample before 2026-11-20, out-of-sample from 2026-11-20
+                                    variant  IS trades  IS win%  IS avg_R_net  IS +/-  IS PF_net  OOS trades  OOS win%  OOS avg_R_net  OOS +/-  OOS PF_net
+   A. trigger only (no regime, no location)      38708       40        -0.212   0.013       0.70       19424        40         -0.252    0.017        0.64
+          B. regime + trigger (no location)      12992       43        -0.128   0.022       0.80        6963        40         -0.239    0.028        0.65
+       C. FULL: regime + location + trigger       6609       42        -0.125   0.030       0.81        3683        40         -0.237    0.038        0.64
+                      regime = 200 EMA only       9632       41        -0.156   0.025       0.76        5339        39         -0.251    0.032        0.63
+                    regime = structure only      10207       42        -0.138   0.024       0.79        5346        40         -0.222    0.032        0.66
+                    regime = both + 60m EMA       4776       42        -0.128   0.035       0.80        3040        40         -0.226    0.042        0.66
+                location = order block only        485       43        -0.139   0.107       0.77         241        39         -0.276    0.139        0.57
+                       location = VWAP only       4676       42        -0.111   0.036       0.83        2448        39         -0.236    0.047        0.65
+        location = previous-day levels only       3291       42        -0.119   0.043       0.81        2032        40         -0.233    0.051        0.64
+order blocks: any touch, not only the first       6766       42        -0.124   0.030       0.81        3742        40         -0.238    0.037        0.64
+             trigger = Supertrend flip only       1384       42        -0.132   0.063       0.78         740        41         -0.203    0.079        0.66
+              trigger = RSI divergence only        111       35        -0.292   0.223       0.59          68        40         -0.152    0.314        0.78
+                trigger = volume spike only       5630       42        -0.120   0.033       0.81        3168        39         -0.243    0.041        0.64
+                    two triggers must agree        341       43        -0.097   0.121       0.83         196        42         -0.154    0.151        0.72
+                       location valid 1 bar       5061       41        -0.133   0.035       0.80        2829        40         -0.229    0.044        0.65
+                      location valid 6 bars       7858       42        -0.128   0.028       0.80        4389        40         -0.229    0.035        0.65
+                               swing size 3       6864       42        -0.130   0.030       0.80        3848        40         -0.227    0.037        0.65
+                               swing size 8       6606       41        -0.143   0.030       0.78        3609        39         -0.260    0.039        0.62
+                                  target 1R       6609       52        -0.165   0.023       0.69        3683        48         -0.243    0.030        0.58
+                                  target 3R       6609       40        -0.094   0.035       0.86        3683        38         -0.233    0.042        0.66
+                    stop to breakeven at 1R       6609       35        -0.136   0.028       0.76        3683        33         -0.241    0.036        0.60
+                     no candle-colour check       6671       42        -0.126   0.030       0.80        3723        39         -0.244    0.038        0.63
+            FULL + two triggers + target 3R        341       41        -0.114   0.131       0.80         196        41         -0.165    0.158        0.71
+           FULL + entries before 12:15 only       3506       42        -0.070   0.043       0.89        1940        39         -0.184    0.056        0.73
+            FULL + before 12:15 + target 3R       3506       40        -0.023   0.050       0.97        1940        36         -0.180    0.062        0.74
+
+FULL confluence, all sessions: {'trades': 10292, 'per_day': 155.9, 'win%': 41, 'reach_1R%': 44, 'target%': 21, 'stop%': 49, 'avg_R_gross': np.float64(0.047), 'avg_R_net': np.float64(-0.165), '+/-': np.float64(0.024), 'PF_net': np.float64(0.75), 'risk%': np.float64(0.45)}
+
+FULL by side:
+   short {'trades': 5087, 'per_day': 77.1, 'win%': 43, 'reach_1R%': 45, 'target%': 22, 'stop%': 47, 'avg_R_gross': np.float64(0.081), 'avg_R_net': np.float64(-0.142), '+/-': np.float64(0.034), 'PF_net': np.float64(0.78), 'risk%': np.float64(0.43)}
+   long  {'trades': 5205, 'per_day': 78.9, 'win%': 40, 'reach_1R%': 42, 'target%': 20, 'stop%': 50, 'avg_R_gross': np.float64(0.013), 'avg_R_net': np.float64(-0.188), '+/-': np.float64(0.033), 'PF_net': np.float64(0.72), 'risk%': np.float64(0.48)}
+
+FULL by entry hour:
+   09 {'trades': 975, 'per_day': 15.0, 'win%': 40, 'reach_1R%': 46, 'target%': 23, 'stop%': 52, 'avg_R_gross': np.float64(0.04), 'avg_R_net': np.float64(-0.082), '+/-': np.float64(0.08), 'PF_net': np.float64(0.87), 'risk%': np.float64(0.75)}
+   10 {'trades': 1542, 'per_day': 23.7, 'win%': 40, 'reach_1R%': 47, 'target%': 25, 'stop%': 54, 'avg_R_gross': np.float64(0.048), 'avg_R_net': np.float64(-0.115), '+/-': np.float64(0.064), 'PF_net': np.float64(0.82), 'risk%': np.float64(0.58)}
+   11 {'trades': 2172, 'per_day': 33.4, 'win%': 41, 'reach_1R%': 47, 'target%': 25, 'stop%': 53, 'avg_R_gross': np.float64(0.07), 'avg_R_net': np.float64(-0.135), '+/-': np.float64(0.054), 'PF_net': np.float64(0.8), 'risk%': np.float64(0.47)}
+   12 {'trades': 2023, 'per_day': 31.1, 'win%': 43, 'reach_1R%': 47, 'target%': 25, 'stop%': 49, 'avg_R_gross': np.float64(0.103), 'avg_R_net': np.float64(-0.122), '+/-': np.float64(0.055), 'PF_net': np.float64(0.81), 'risk%': np.float64(0.42)}
+   13 {'trades': 1804, 'per_day': 27.3, 'win%': 41, 'reach_1R%': 42, 'target%': 19, 'stop%': 49, 'avg_R_gross': np.float64(0.016), 'avg_R_net': np.float64(-0.224), '+/-': np.float64(0.056), 'PF_net': np.float64(0.67), 'risk%': np.float64(0.39)}
+   14 {'trades': 1776, 'per_day': 26.9, 'win%': 42, 'reach_1R%': 32, 'target%': 10, 'stop%': 37, 'avg_R_gross': np.float64(-0.013), 'avg_R_net': np.float64(-0.279), '+/-': np.float64(0.048), 'PF_net': np.float64(0.54), 'risk%': np.float64(0.36)}
+
+FULL by location kind (first kind listed):
+   OB     {'trades': 415, 'per_day': 6.3, 'win%': 42, 'reach_1R%': 41, 'target%': 18, 'stop%': 43, 'avg_R_gross': np.float64(0.044), 'avg_R_net': np.float64(-0.181), '+/-': np.float64(0.112), 'PF_net': np.float64(0.71), 'risk%': np.float64(0.42)}
+   PDC    {'trades': 1165, 'per_day': 17.7, 'win%': 42, 'reach_1R%': 42, 'target%': 20, 'stop%': 48, 'avg_R_gross': np.float64(0.035), 'avg_R_net': np.float64(-0.187), '+/-': np.float64(0.07), 'PF_net': np.float64(0.71), 'risk%': np.float64(0.43)}
+   PDH    {'trades': 951, 'per_day': 14.4, 'win%': 40, 'reach_1R%': 40, 'target%': 19, 'stop%': 49, 'avg_R_gross': np.float64(-0.009), 'avg_R_net': np.float64(-0.21), '+/-': np.float64(0.076), 'PF_net': np.float64(0.68), 'risk%': np.float64(0.47)}
+   PDL    {'trades': 1191, 'per_day': 18.0, 'win%': 43, 'reach_1R%': 44, 'target%': 22, 'stop%': 45, 'avg_R_gross': np.float64(0.095), 'avg_R_net': np.float64(-0.129), '+/-': np.float64(0.069), 'PF_net': np.float64(0.79), 'risk%': np.float64(0.43)}
+   VWAP   {'trades': 6570, 'per_day': 99.5, 'win%': 41, 'reach_1R%': 44, 'target%': 22, 'stop%': 50, 'avg_R_gross': np.float64(0.048), 'avg_R_net': np.float64(-0.16), '+/-': np.float64(0.03), 'PF_net': np.float64(0.76), 'risk%': np.float64(0.46)}
+
+FULL by trigger:
+   DIV        {'trades': 148, 'per_day': 2.6, 'win%': 36, 'reach_1R%': 46, 'target%': 23, 'stop%': 55, 'avg_R_gross': np.float64(-0.012), 'avg_R_net': np.float64(-0.233), '+/-': np.float64(0.201), 'PF_net': np.float64(0.67), 'risk%': np.float64(0.4)}
+   ST         {'trades': 1461, 'per_day': 22.1, 'win%': 41, 'reach_1R%': 39, 'target%': 17, 'stop%': 48, 'avg_R_gross': np.float64(0.0), 'avg_R_net': np.float64(-0.172), '+/-': np.float64(0.06), 'PF_net': np.float64(0.72), 'risk%': np.float64(0.51)}
+   ST+VOL     {'trades': 471, 'per_day': 7.1, 'win%': 42, 'reach_1R%': 38, 'target%': 15, 'stop%': 41, 'avg_R_gross': np.float64(0.049), 'avg_R_net': np.float64(-0.11), '+/-': np.float64(0.101), 'PF_net': np.float64(0.8), 'risk%': np.float64(0.54)}
+   VOL        {'trades': 8199, 'per_day': 124.2, 'win%': 41, 'reach_1R%': 45, 'target%': 22, 'stop%': 49, 'avg_R_gross': np.float64(0.056), 'avg_R_net': np.float64(-0.166), '+/-': np.float64(0.027), 'PF_net': np.float64(0.75), 'risk%': np.float64(0.43)}
