@@ -1,6 +1,13 @@
 # Trade Easy scripts for SAHI
 
-Two indicators: **Trade Easy Confluence** (intraday swings, 15- or 30-minute charts) and **[Trade Easy Scalper](#trade-easy-scalper-small-quick-scalps)** (quick 5-10 option-point scalps, 1- or 3-minute charts).
+Four indicators:
+
+| Script | For | Buy / sell rule |
+|---|---|---|
+| [`trade_easy_confluence.pine`](trade_easy_confluence.pine) | Intraday swings, 15/30-minute | Regime + location + trigger agree |
+| [`trade_easy_scalper.pine`](trade_easy_scalper.pine) | 5-10 option-point scalps, 1/3-minute | Trend pullback, fade, or opening range |
+| [`trade_easy_price_structure.pine`](trade_easy_price_structure.pine) | Trade Easy's price structure | Break and retest of a BOS / CHoCH |
+| [`trade_easy_ob_fvg.pine`](trade_easy_ob_fvg.pine) | Order blocks and fair value gaps | First touch of a zone, with the trend |
 
 ## Trade Easy Confluence
 
@@ -122,5 +129,45 @@ GROWW_KEY=... GROWW_SECRET=... python option_test.py   # real ATM options (Groww
 ```
 
 Results: [`scalp/results_index.txt`](scalp/results_index.txt), [`scalp/results_options.txt`](scalp/results_options.txt).
+
+## Trade Easy Price Structure
+
+**What it draws:** Trade Easy's own structure read, rule for rule, checked against Trade Easy's code (443 of 443 BOS/CHoCH events identical on three stocks).
+- **Swings:** labelled HH / HL / LH / LL. Swing size 2 on 1- and 5-minute charts, 3 above, like Trade Easy.
+- **BOS / CHoCH:** a close beyond the last swing. With the trend it's a BOS, against it a CHoCH.
+- **Liquidity:** yesterday's high, low and close, the first 15 minutes' range, and today's sweeps of yesterday's high and low.
+
+**Where to buy and sell (break and retest):**
+- **BUY:** after a bullish BOS or CHoCH, the **first candle that comes back to the broken level and closes back above it, green**, while structure is still bullish.
+- **SELL:** the mirror image after a bearish break.
+- **Exits:** stop beyond the retest candle, target 2R. The dashboard shows the current bias ("look for buys / sells"), the last break, the recent swing sequence, and every past signal's result after costs.
+
+## Trade Easy Order Block + FVG
+
+**What it draws:**
+- **Order blocks:** Trade Easy's, meaning the last opposite-colour candle in the 14 candles before each BOS / CHoCH. Green boxes are demand, red are supply.
+- **FVGs:** three-candle gaps, teal for bullish and pink for bearish.
+- **Used zones:** they turn grey once broken, filled or expired.
+
+**Where to buy and sell:**
+- **BUY:** the **first touch** of an untested bullish order block or unfilled bullish FVG, in a bullish structure trend. The candle dips into the zone, doesn't close below it, and closes green.
+- **SELL:** the mirror image in a bearish trend.
+- **"A+":** an order block and an FVG were touched together.
+- **Exits:** stop beyond the zone, target 2R. The dashboard lists the **nearest untested buy and sell zones** with their prices.
+
+## What testing showed for these two
+
+**Test set:** 220 F&O stocks over 68 sessions. Settings were compared on the first 45 sessions and reported on the last 23. Costs were 0.08% of price per round trip. Results are in [`structure/results_5m.txt`](structure/results_5m.txt) and [`structure/results_15m.txt`](structure/results_15m.txt).
+
+| Unseen sessions, average per trade after costs | 5-minute | 15-minute |
+|---|---|---|
+| Price structure: break and retest | -0.57R | -0.30R |
+| Order block / FVG, with the trend | -0.32R | -0.23R |
+| Order block / FVG, ignoring FVGs under 0.3 ATR (the default) | -0.29R | **-0.21R** |
+
+- **Before costs, both average about 0R a trade,** the same as a coin flip on the side.
+- **Order blocks and FVGs do better than the retest**, and ignoring tiny FVGs helped in both halves on both timeframes. That's why it's the default.
+- **The "A+" overlaps were too rare to judge** (36 trades in the unseen sessions).
+- **Read them as maps** of where structure says buyers or sellers should be, not as signals to follow blindly.
 
 Educational research tool, not investment advice. © 2026 Made with love by Lakshya Babel.

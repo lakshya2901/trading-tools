@@ -1,0 +1,22 @@
+5-minute candles, swing 2, 220 stocks, 68 sessions; in-sample before 2026-11-20; cost 0.08% a round trip; R per trade
+                                  variant  IS n  IS win%  IS R net  OOS n  OOS win%  OOS R gross  OOS R net   +/-  OOS PF
+STRUCTURE: break + retest (BOS and CHoCH) 26619       36    -0.489  13801        34        0.007     -0.568 0.024    0.45
+               S: retest after CHoCH only 12387       35    -0.502   6721        34        0.007     -0.569 0.034    0.45
+                 S: retest after BOS only 14445       36    -0.478   7182        34        0.012     -0.564 0.033    0.45
+              S: retest within 10 candles 26269       36    -0.489  13626        34        0.008     -0.568 0.024    0.45
+                             S: target 1R 26619       49    -0.564  13801        48       -0.033     -0.609 0.018    0.27
+                             S: target 3R 26619       29    -0.451  13801        28        0.031     -0.545 0.029    0.51
+           S: coin-flip side (same times) 26647       35    -0.835  13825        35        0.021     -0.868 0.026    0.30
+ZONES: order block or FVG, with the trend 17175       38    -0.245   9203        37        0.009     -0.324 0.027    0.60
+                     Z: order blocks only  6063       39    -0.206   3298        37       -0.006     -0.302 0.044    0.61
+                             Z: FVGs only 11748       38    -0.268   6289        37        0.015     -0.339 0.033    0.59
+         Z: only where OB and FVG overlap   270       43    -0.114    161        39       -0.042     -0.261 0.186    0.63
+                 Z: FVGs at least 0.3 ATR 13710       39    -0.204   7346        38        0.007     -0.285 0.030    0.63
+              Z: without the trend filter 22485       38    -0.265  12073        37        0.016     -0.325 0.024    0.60
+                             Z: target 1R 17175       50    -0.305   9203        50       -0.005     -0.338 0.020    0.48
+                             Z: target 3R 17175       34    -0.200   9203        33        0.034     -0.299 0.032    0.65
+           Z: coin-flip side (same times) 17641       34    -0.843   9501        34        0.002     -0.889 0.031    0.29
+
+STRUCTURE: break + retest (BOS and CHoCH): by side {'short': np.float64(-0.478), 'long': np.float64(-0.562)} | median stop 0.17 % of price | signals per stock per day 2.7
+
+ZONES: order block or FVG, with the trend: by side {'short': np.float64(-0.235), 'long': np.float64(-0.317)} | median stop 0.29 % of price | signals per stock per day 1.76

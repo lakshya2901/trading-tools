@@ -1,0 +1,334 @@
+//@version=6
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+// Trade Easy · Price Structure                                          © 2026 · Made with ♥ by Lakshya Babel
+// For SAHI Charts (SahiScript, Pine v6 compatible). Paste on web.sahi.com: Indicators > New script > Save.
+//
+// Trade Easy's own structure read, rule for rule (market-lab/sm/structure.py):
+//   SWINGS      a high equal to the highest of the N candles each side (lows: the lowest), labelled HH / LH / HL / LL;
+//               known only N candles later. N = 2 on 1- and 5-minute charts, 3 on longer ones, like Trade Easy.
+//   BOS / CHoCH a close beyond the last confirmed swing: with the running trend a BOS, against it a CHoCH. Each swing breaks once.
+//   LIQUIDITY   yesterday's high / low / close, the first 15 minutes' range, and sweeps of yesterday's high and low.
+//
+// WHERE TO BUY / SELL (break and retest):
+//   BUY ▲   after a bullish BOS or CHoCH, the first candle that comes back to the broken level (within a little ATR) and
+//           closes back above it, green, while the structure is still bullish
+//   SELL ▼  the mirror image after a bearish break
+//   Stop beyond the retest candle (with an ATR buffer); target 2R; square off at 15:15.
+//
+// Backtest (220 F&O stocks, Sep–Dec 2026, unseen sessions): about 0R a trade before costs (no better than a coin flip on the side),
+// -0.30R after costs on 15-minute charts, -0.57R on 5-minute. A reading of structure, not a money machine.
+// No repainting: everything is on closed candles; the dashboard scores past signals by the same rules, after costs.
+// ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+indicator("Trade Easy Price Structure", shorttitle = "TE Structure", overlay = true, max_bars_back = 500, max_lines_count = 400, max_labels_count = 500)
+
+// ───────────────────────────────────────────── inputs ─────────────────────────────────────────────
+G1 = "Structure"
+swingIn = input.int(0, "Swing size (0 = like Trade Easy: 2 up to 5-minute charts, 3 above)", minval = 0, maxval = 10, group = G1)
+showSwings = input.bool(true, "HH / HL / LH / LL labels", group = G1)
+showBreaks = input.bool(true, "BOS / CHoCH lines", group = G1)
+showLiq = input.bool(true, "Yesterday's high / low / close and the opening range", group = G1)
+
+G2 = "Buy / sell: break and retest"
+signalOn = input.string("BOS and CHoCH", "Retest after", options = ["BOS and CHoCH", "BOS only", "CHoCH only"], group = G2)
+retestBars = input.int(20, "Retest must come within (candles)", minval = 2, group = G2)
+retestTol = input.float(0.2, "Retest tolerance (ATR)", minval = 0.0, step = 0.05, group = G2)
+showSig = input.bool(true, "Buy / sell signals", group = G2)
+
+G3 = "Session and risk"
+startHHMM = input.int(930, "First signal (HHMM, IST)", minval = 915, maxval = 1530, group = G3)
+endHHMM = input.int(1445, "Last signal (HHMM, IST)", minval = 915, maxval = 1530, group = G3)
+exitHHMM = input.int(1515, "Square off (HHMM, IST)", minval = 915, maxval = 1530, group = G3)
+cooldown = input.int(3, "Candles between two signals", minval = 0, group = G3)
+slBuf = input.float(0.1, "Stop buffer (ATR)", minval = 0.0, step = 0.05, group = G3)
+minRisk = input.float(0.25, "Minimum stop distance (ATR)", minval = 0.0, step = 0.05, group = G3)
+maxRisk = input.float(3.0, "Skip if the stop is farther than (ATR)", minval = 0.5, step = 0.25, group = G3)
+targetR = input.float(2.0, "Target (R multiple)", minval = 0.5, step = 0.5, group = G3)
+costPct = input.float(0.08, "Round-trip cost for the statistics (% of price)", minval = 0.0, step = 0.01, group = G3)
+showTrade = input.bool(true, "Entry, stop and target of the last signal", group = G3)
+showDash = input.bool(true, "Dashboard", group = G3)
+statsFrom = input.time(timestamp("01 Jan 2020 00:00 +0530"), "Statistics from", group = G3)
+dashPosIn = input.string("Bottom right", "Dashboard position", options = ["Top right", "Bottom right", "Top left", "Bottom left"], group = G3)
+
+cUp = #22a05a
+cDn = #dc3f54
+cBlue = #3b82f6
+cGrey = #8a93a5
+cGold = #d4a017
+
+// ───────────────────────────────────────────── basics ─────────────────────────────────────────────
+tz = "Asia/Kolkata"
+sw = swingIn > 0 ? swingIn : (timeframe.in_seconds() <= 300 ? 2 : 3)
+atrV = ta.atr(14)
+toMin(int hhmm) =>
+    math.floor(hhmm / 100) * 60 + hhmm % 100 - 555
+startMin = toMin(startHHMM)
+endMin = toMin(endHHMM)
+exitMin = toMin(exitHHMM)
+tMin = hour(time, tz) * 60 + minute(time, tz) - 555
+dayId = year(time, tz) * 10000 + month(time, tz) * 100 + dayofmonth(time, tz)
+newDay = bar_index == 0 or dayId != dayId[1]
+hhW = ta.highest(high, 2 * sw + 1)
+llW = ta.lowest(low, 2 * sw + 1)
+
+// ───────────────────────────────────────────── swings and structure ─────────────────────────────────────────────
+var int trend = 0
+var float hiPx = na
+var int hiId = -1
+var float loPx = na
+var int loId = -1
+var int usedHi = -2
+var int usedLo = -2
+var float prevH = na
+var float prevL = na
+var string lastEvent = "none yet"
+var array<string> recent = array.new<string>()
+
+if bar_index >= 2 * sw
+    if high[sw] == hhW
+        string lab = na(prevH) ? "H" : high[sw] > prevH ? "HH" : "LH"
+        prevH := high[sw]
+        hiPx := high[sw]
+        hiId := bar_index - sw
+        array.push(recent, lab)
+        if showSwings
+            label.new(bar_index - sw, high[sw], lab, style = label.style_label_down, color = color.new(color.white, 100), textcolor = lab == "HH" ? cUp : cDn, size = size.tiny)
+    if low[sw] == llW
+        string lab = na(prevL) ? "L" : low[sw] > prevL ? "HL" : "LL"
+        prevL := low[sw]
+        loPx := low[sw]
+        loId := bar_index - sw
+        array.push(recent, lab)
+        if showSwings
+            label.new(bar_index - sw, low[sw], lab, style = label.style_label_up, color = color.new(color.white, 100), textcolor = lab == "HL" ? cUp : cDn, size = size.tiny)
+    while array.size(recent) > 6
+        array.shift(recent)
+
+var array<int> rDir = array.new<int>()
+var array<float> rLev = array.new<float>()
+var array<int> rBar = array.new<int>()
+var array<bool> rDone = array.new<bool>()
+var array<string> rKind = array.new<string>()
+
+if hiId >= 0 and close > hiPx and usedHi != hiId
+    string kind = trend < 0 ? "CHoCH" : "BOS"
+    trend := 1
+    usedHi := hiId
+    array.push(rDir, 1)
+    array.push(rLev, hiPx)
+    array.push(rBar, bar_index)
+    array.push(rDone, false)
+    array.push(rKind, kind)
+    lastEvent := kind + " up at " + str.tostring(hiPx, format.mintick) + " · " + str.format_time(time, "dd MMM HH:mm", tz)
+    if showBreaks
+        line.new(hiId, hiPx, bar_index, hiPx, color = color.new(cUp, 20), style = line.style_dashed)
+        label.new(bar_index, hiPx, kind, style = label.style_label_left, color = color.new(color.white, 100), textcolor = cUp, size = size.small)
+else if loId >= 0 and close < loPx and usedLo != loId
+    string kind = trend > 0 ? "CHoCH" : "BOS"
+    trend := -1
+    usedLo := loId
+    array.push(rDir, -1)
+    array.push(rLev, loPx)
+    array.push(rBar, bar_index)
+    array.push(rDone, false)
+    array.push(rKind, kind)
+    lastEvent := kind + " down at " + str.tostring(loPx, format.mintick) + " · " + str.format_time(time, "dd MMM HH:mm", tz)
+    if showBreaks
+        line.new(loId, loPx, bar_index, loPx, color = color.new(cDn, 20), style = line.style_dashed)
+        label.new(bar_index, loPx, kind, style = label.style_label_left, color = color.new(color.white, 100), textcolor = cDn, size = size.small)
+
+// ───────────────────────────────────────────── liquidity: yesterday and the opening range ─────────────────────────────────────────────
+var float dHi = na
+var float dLo = na
+var float pdh = na
+var float pdl = na
+var float pdc = na
+var float orH = na
+var float orL = na
+var string swept = ""
+if newDay
+    if bar_index > 0
+        pdh := dHi
+        pdl := dLo
+        pdc := close[1]
+    dHi := high
+    dLo := low
+    orH := high
+    orL := low
+    swept := ""
+else
+    dHi := math.max(dHi, high)
+    dLo := math.min(dLo, low)
+    if tMin < 15
+        orH := math.max(orH, high)
+        orL := math.min(orL, low)
+if not na(pdh) and high > pdh and not str.contains(swept, "PDH")
+    swept := swept + (swept == "" ? "" : ", ") + "PDH " + str.format_time(time, "HH:mm", tz)
+if not na(pdl) and low < pdl and not str.contains(swept, "PDL")
+    swept := swept + (swept == "" ? "" : ", ") + "PDL " + str.format_time(time, "HH:mm", tz)
+
+// ───────────────────────────────────────────── buy / sell: break and retest ─────────────────────────────────────────────
+bool candL = false
+bool candS = false
+float baseL = na
+float baseS = na
+string whyL = ""
+string whyS = ""
+kindOk(string k) =>
+    signalOn == "BOS and CHoCH" or (signalOn == "BOS only" and k == "BOS") or (signalOn == "CHoCH only" and k == "CHoCH")
+if not na(atrV) and array.size(rDir) > 0
+    float tol = retestTol * atrV
+    for j = array.size(rDir) - 1 to 0
+        int d = array.get(rDir, j)
+        float lev = array.get(rLev, j)
+        int bi = array.get(rBar, j)
+        if array.get(rDone, j) or bar_index - bi > retestBars or d != trend
+            array.remove(rDir, j)
+            array.remove(rLev, j)
+            array.remove(rBar, j)
+            array.remove(rDone, j)
+            array.remove(rKind, j)
+        else if bar_index > bi
+            string k = array.get(rKind, j)
+            if d > 0 and low <= lev + tol and close > lev and close > open
+                if kindOk(k)
+                    candL := true
+                    baseL := na(baseL) ? low : math.min(baseL, low)
+                    whyL := "retest of " + k + " up"
+                array.set(rDone, j, true)
+            else if d < 0 and high >= lev - tol and close < lev and close < open
+                if kindOk(k)
+                    candS := true
+                    baseS := na(baseS) ? high : math.max(baseS, high)
+                    whyS := "retest of " + k + " down"
+                array.set(rDone, j, true)
+            else if (d > 0 and close < lev - tol) or (d < 0 and close > lev + tol)
+                array.set(rDone, j, true)
+    while array.size(rDir) > 6
+        array.shift(rDir)
+        array.shift(rLev)
+        array.shift(rBar)
+        array.shift(rDone)
+        array.shift(rKind)
+
+// ───────────────────────────────────────────── virtual trades and statistics ─────────────────────────────────────────────
+var array<int> tSide = array.new<int>()
+var array<float> tFill = array.new<float>()
+var array<float> tStop = array.new<float>()
+var array<float> tRisk = array.new<float>()
+var array<int> tDay = array.new<int>()
+var array<bool> tCnt = array.new<bool>()
+var int stN = 0
+var int stWin = 0
+var float stR = 0.0
+var float stNet = 0.0
+var float stGain = 0.0
+var float stLoss = 0.0
+if array.size(tSide) > 0
+    for j = array.size(tSide) - 1 to 0
+        int sd = array.get(tSide, j)
+        float fillPx = array.get(tFill, j)
+        float stp = array.get(tStop, j)
+        float rk = array.get(tRisk, j)
+        if na(fillPx)
+            fillPx := open
+            array.set(tFill, j, fillPx)
+        float tgt = fillPx + sd * targetR * rk
+        bool done = false
+        float ex = na
+        if timeframe.isintraday and (dayId != array.get(tDay, j) or tMin > exitMin)
+            ex := close[1]
+            done := true
+        else if (sd > 0 and low <= stp) or (sd < 0 and high >= stp)
+            ex := sd > 0 ? math.min(open, stp) : math.max(open, stp)
+            done := true
+        else if (sd > 0 and high >= tgt) or (sd < 0 and low <= tgt)
+            ex := sd > 0 ? math.max(open, tgt) : math.min(open, tgt)
+            done := true
+        else if timeframe.isintraday and tMin >= exitMin
+            ex := close
+            done := true
+        if done
+            if array.get(tCnt, j)
+                float r = sd * (ex - fillPx) / rk
+                float net = r - costPct / (100.0 * rk / fillPx)
+                stN += 1
+                stWin += r > 0 ? 1 : 0
+                stR += r
+                stNet += net
+                stGain += net > 0 ? net : 0.0
+                stLoss += net < 0 ? -net : 0.0
+            array.remove(tSide, j)
+            array.remove(tFill, j)
+            array.remove(tStop, j)
+            array.remove(tRisk, j)
+            array.remove(tDay, j)
+            array.remove(tCnt, j)
+
+var int lastSig = -100000
+var string lastTxt = "none yet"
+var int lastSide = 0
+var line lnE = na
+var line lnS = na
+var line lnT = na
+bool sigBuy = false
+bool sigSell = false
+inTime = timeframe.isintraday ? tMin >= startMin and tMin <= endMin : true
+if barstate.isconfirmed and inTime and (candL != candS) and bar_index - lastSig >= cooldown
+    int sd = candL ? 1 : -1
+    float stop = (sd > 0 ? baseL : baseS) - sd * slBuf * atrV
+    float risk = (close - stop) * sd
+    if risk < minRisk * atrV
+        risk := minRisk * atrV
+        stop := close - sd * risk
+    if risk <= maxRisk * atrV
+        sigBuy := sd > 0
+        sigSell := sd < 0
+        lastSig := bar_index
+        lastSide := sd
+        array.push(tSide, sd)
+        array.push(tFill, na)
+        array.push(tStop, stop)
+        array.push(tRisk, risk)
+        array.push(tDay, dayId)
+        array.push(tCnt, time >= statsFrom)
+        string why = sd > 0 ? whyL : whyS
+        float tgt = close + sd * targetR * risk
+        lastTxt := (sd > 0 ? "▲ BUY " : "▼ SELL ") + str.format_time(time, "dd MMM HH:mm", tz) + " · " + why
+        if showSig
+            label.new(bar_index, sd > 0 ? low - 0.3 * atrV : high + 0.3 * atrV, sd > 0 ? "BUY" : "SELL", style = sd > 0 ? label.style_label_up : label.style_label_down, color = sd > 0 ? cUp : cDn, textcolor = color.white, size = size.small, tooltip = (sd > 0 ? "BUY near " : "SELL near ") + str.tostring(close, format.mintick) + "\n" + why + "\nStop: " + str.tostring(stop, format.mintick) + "\nTarget " + str.tostring(targetR) + "R: " + str.tostring(tgt, format.mintick))
+        if showTrade
+            line.delete(lnE)
+            line.delete(lnS)
+            line.delete(lnT)
+            lnE := line.new(bar_index, close, bar_index + 12, close, color = cBlue)
+            lnS := line.new(bar_index, stop, bar_index + 12, stop, color = cDn, style = line.style_dashed)
+            lnT := line.new(bar_index, tgt, bar_index + 12, tgt, color = cUp, style = line.style_dashed)
+
+// ───────────────────────────────────────────── plots, alerts ─────────────────────────────────────────────
+plot(showLiq and not newDay ? pdh : na, "Yesterday's high", color = color.new(cGrey, 20), style = plot.style_linebr)
+plot(showLiq and not newDay ? pdl : na, "Yesterday's low", color = color.new(cGrey, 20), style = plot.style_linebr)
+plot(showLiq and not newDay ? pdc : na, "Yesterday's close", color = color.new(cGrey, 55), style = plot.style_linebr)
+plot(showLiq and timeframe.isintraday and tMin >= 15 ? orH : na, "Opening range high", color = color.new(cGold, 40), style = plot.style_linebr)
+plot(showLiq and timeframe.isintraday and tMin >= 15 ? orL : na, "Opening range low", color = color.new(cGold, 40), style = plot.style_linebr)
+alertcondition(sigBuy, "Structure BUY", "Trade Easy Price Structure: BUY on {{ticker}} at {{close}}")
+alertcondition(sigSell, "Structure SELL", "Trade Easy Price Structure: SELL on {{ticker}} at {{close}}")
+
+// ───────────────────────────────────────────── dashboard ─────────────────────────────────────────────
+dashPos = dashPosIn == "Top right" ? position.top_right : dashPosIn == "Top left" ? position.top_left : dashPosIn == "Bottom left" ? position.bottom_left : position.bottom_right
+var table dash = table.new(dashPos, 2, 10, bgcolor = color.new(#0f172a, 8), border_color = color.new(#334155, 0), border_width = 1, frame_color = color.new(#334155, 0), frame_width = 1)
+cell(int r, string a, string b, color tc) =>
+    table.cell(dash, 0, r, a, text_color = color.new(#cbd5e1, 0), text_size = size.small, text_halign = text.align_left)
+    table.cell(dash, 1, r, b, text_color = tc, text_size = size.small, text_halign = text.align_left)
+if showDash and barstate.islast
+    color w = color.new(#e2e8f0, 0)
+    cell(0, "Trade Easy Price Structure", "© Lakshya Babel", color.new(#93c5fd, 0))
+    cell(1, "Bias", trend > 0 ? "▲ bullish: look for BUYS on a retest" : trend < 0 ? "▼ bearish: look for SELLS on a retest" : "● not set yet", trend > 0 ? cUp : trend < 0 ? cDn : cGrey)
+    cell(2, "Last break", lastEvent, trend > 0 ? cUp : trend < 0 ? cDn : cGrey)
+    cell(3, "Recent swings", array.size(recent) > 0 ? array.join(recent, " → ") : "-", w)
+    cell(4, "Yesterday H / L / C", na(pdh) ? "-" : str.tostring(pdh, format.mintick) + " / " + str.tostring(pdl, format.mintick) + " / " + str.tostring(pdc, format.mintick), w)
+    cell(5, "Swept today", swept == "" ? "nothing yet" : swept, swept == "" ? cGrey : cGold)
+    cell(6, "Last signal", lastTxt, lastSide > 0 ? cUp : lastSide < 0 ? cDn : cGrey)
+    float avgNet = stN > 0 ? stNet / stN : na
+    cell(7, "History on this chart", stN > 0 ? str.tostring(stN) + " trades · win " + str.tostring(100.0 * stWin / stN, "#") + "%" : "no closed trades yet", w)
+    cell(8, "   Average per trade", stN > 0 ? str.tostring(stR / stN, "#.##") + "R before costs · " + str.tostring(avgNet, "#.##") + "R after" : "-", stN > 0 ? (avgNet > 0 ? cUp : cDn) : cGrey)
+    cell(9, "   Profit factor (after costs)", stLoss > 0 ? str.tostring(stGain / stLoss, "#.##") : "-", stLoss > 0 ? (stGain > stLoss ? cUp : cDn) : cGrey)
