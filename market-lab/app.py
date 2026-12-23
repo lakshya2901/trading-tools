@@ -433,13 +433,13 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError as e:
             ok, text = False, str(e)
         except Exception as e:
-            ok, text = False, f"Something went wrong ({type(e).__name__}). Go back to Market Lab and press Log in again."
+            ok, text = False, f"Something went wrong ({type(e).__name__}). Go back to Trade Easy and press Log in again."
         color, head = ("#4ade80", "You are logged in") if ok else ("#f87171", "The login did not finish")
         back = 'setTimeout(function () { window.close(); location.href = "/"; }, 1800);' if ok else ""
-        body = ("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Market Lab</title>
+        body = ("""<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trade Easy</title>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#e5e7eb;font:16px/1.6 Inter,system-ui,sans-serif">
 <div style="max-width:520px;padding:32px;text-align:center"><h1 style="font-size:22px;color:COLOR">HEAD</h1>
-<p>TEXT</p><p><a href="/" style="color:#93c5fd">Open Market Lab</a></p></div>
+<p>TEXT</p><p><a href="/" style="color:#93c5fd">Open Trade Easy</a></p></div>
 <script>history.replaceState(null, "", "/");BACK</script></body></html>""").replace("COLOR", color).replace("HEAD", head).replace("BACK", back).replace("TEXT", html.escape(text)).encode()
         self.send_response(200 if ok else 400)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -648,7 +648,7 @@ def boot():
 
 if __name__ == "__main__":
     boot()
-    print(f"Market LAB: http://localhost:{PORT}", flush=True)
+    print(f"Trade Easy: http://localhost:{PORT}", flush=True)
     class Server(ThreadingHTTPServer):
         daemon_threads = True
 

@@ -1,4 +1,4 @@
-# Market Lab: an NSE market dashboard you run on your own computer
+# Trade Easy: an NSE market dashboard you run on your own computer
 
 A free, open-source dashboard for the Indian stock market. It runs on **your** computer, fetches **public**
 data, and does every calculation locally. Nobody sends you tips:
@@ -24,7 +24,7 @@ you look at the market and decide for yourself.
 - **Lighter and faster.** No glass blur, glow or looping animation, so the page uses about a tenth of the computer's effort it used before. Dark theme by default, light theme one click away, and Smart Money fills any screen size.
 - **Sectors on the left of Smart Money.** Point at a sector to light up its stocks; click it to keep it selected and list every stock in it with its move. Click a stock in the list to open its chart.
 - **Tiles blink** green when a price rises and red when it falls; the three big tiles show their chart and volume across the full width.
-- **Steadier live feed.** If your broker's connection goes quiet for a minute during market hours, Market Lab reconnects by itself, and a new day always starts with fresh data.
+- **Steadier live feed.** If your broker's connection goes quiet for a minute during market hours, Trade Easy reconnects by itself, and a new day always starts with fresh data.
 - **Better research notes.** Readable in dark mode, and the Wikipedia summary is shown only when the page really belongs to that company.
 
 ⭐ **If this helps you, please star the repo.** It helps other traders find it.
@@ -72,7 +72,7 @@ At the very top of the dashboard you choose where prices come from: **Free data*
 
 ![Connecting a broker: open the panel, choose the broker, follow its steps, paste the keys](docs/connect-your-broker.gif)
 
-1. Start Market Lab and click **Your own broker API** at the top.
+1. Start Trade Easy and click **Your own broker API** at the top.
 2. Choose your broker on the left. You see its cost, its speed and what to keep ready.
 3. Follow the numbered steps. Where a broker asks for a redirect URL, press **Copy** and paste it exactly.
 4. Paste your keys in the boxes and press **Test & save** (or **Save & log in**). Prices switch to your broker.
@@ -103,7 +103,7 @@ Costs were checked in December 2026; brokers change them, so look at your broker
 
 **About "Tested":** Angel One has been run with a real account. The other connections are built from each broker's official documentation and checked with made-up data, but nobody has confirmed them with a real account yet. If yours works, or does not, please [open an issue](https://github.com/heysanjeevv/market-lab/issues) with the message shown in the app. **Never paste your keys in an issue.**
 
-**Brokers that ask for a login every day:** Zerodha, FYERS, Shoonya, Flattrade and Paytm Money end the session each day; that is their rule. Press the blue **Log in** button at the top, log in on the broker's own page, and you come back to Market Lab. If the browser does not come back by itself, copy the address it shows and paste it in the box in the panel.
+**Brokers that ask for a login every day:** Zerodha, FYERS, Shoonya, Flattrade and Paytm Money end the session each day; that is their rule. Press the blue **Log in** button at the top, log in on the broker's own page, and you come back to Trade Easy. If the browser does not come back by itself, copy the address it shows and paste it in the box in the panel.
 
 ### Step by step for every broker
 The same guides are inside the app. Click your broker to open it.
@@ -141,7 +141,7 @@ The same guides are inside the app. Click your broker to open it.
 2. **Choose the right plan.** Take the paid **Connect** plan (₹500 a month). The free **Personal** plan does not include live prices, so it will not work here. Zerodha gives the fee back as credits to people who trade actively.
 3. **Create an app.** Press **Create new app**. Type any name and your Zerodha client ID. As **Redirect URL** paste exactly: `http://127.0.0.1:8810/broker/zerodha/callback`
 4. **Copy the two keys.** Open the app and copy the **API key** and the **API secret**.
-5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. Zerodha's own login page opens; log in there. You come back to Market Lab and the prices start. Zerodha asks for this login **once every day**: just press the blue **Log in** button at the top.
+5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. Zerodha's own login page opens; log in there. You come back to Trade Easy and the prices start. Zerodha asks for this login **once every day**: just press the blue **Log in** button at the top.
 
 **What goes in which box**
 
@@ -206,7 +206,7 @@ The same guides are inside the app. Click your broker to open it.
 1. **Subscribe to the API.** Open [groww.in/trade-api](https://groww.in/trade-api), log in and take the Trading API subscription (₹499 a month + tax).
 2. **Open the API keys page.** Go to [groww.in/trade-api/api-keys](https://groww.in/trade-api/api-keys). In the app you reach it through Profile → Settings → **Trading APIs**.
 3. **Generate a TOTP token.** Press the small arrow beside **Generate API key** and choose **Generate TOTP token**. Type any name and press Continue.
-4. **Copy both values.** Copy the **TOTP token** and the **Secret**. With this pair Market Lab can log in by itself every day.
+4. **Copy both values.** Copy the **TOTP token** and the **Secret**. With this pair Trade Easy can log in by itself every day.
 5. **Paste and test.** Paste the values in the boxes in the app and press **Test & save**. They are saved only if a test login works.
 
 **What goes in which box**
@@ -229,7 +229,7 @@ The same guides are inside the app. Click your broker to open it.
 2. **Create a non-trading app.** Press **Create non-trading app**. That is the data-only kind: it cannot place orders and needs no static IP.
 3. **Fill in the form.** Type any name. As **Redirect URL** paste exactly: `http://127.0.0.1:8810/broker/fyers/callback` Accept the terms and press **Create**.
 4. **Copy the two keys.** Copy the **App ID** (it ends in `-100` or similar) and the **App Secret**.
-5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. FYERS's own login page opens; log in there. You come back to Market Lab and the prices start. FYERS asks for this login **once every day**: just press the blue **Log in** button at the top.
+5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. FYERS's own login page opens; log in there. You come back to Trade Easy and the prices start. FYERS asks for this login **once every day**: just press the blue **Log in** button at the top.
 
 **What goes in which box**
 
@@ -325,7 +325,7 @@ The same guides are inside the app. Click your broker to open it.
 2. **Open API Key.** Click your profile (top right) and choose **API Key**.
 3. **Set the redirect URL.** As redirect URL paste exactly: `http://127.0.0.1:8810/broker/shoonya/callback` If the page insists on https, use `https://127.0.0.1` and follow the note under the form in the app after you log in.
 4. **Copy the keys.** Copy the **Client ID** and the **Secret code**.
-5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. Shoonya's own login page opens; log in there. You come back to Market Lab and the prices start. Shoonya asks for this login **once every day**: just press the blue **Log in** button at the top.
+5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. Shoonya's own login page opens; log in there. You come back to Trade Easy and the prices start. Shoonya asks for this login **once every day**: just press the blue **Log in** button at the top.
 
 **What goes in which box**
 
@@ -348,7 +348,7 @@ The same guides are inside the app. Click your broker to open it.
 2. **Create a new API key.** Press **Create new API key**. Flattrade asks for your IP address: search “what is my IP” and type the number you see. As **Redirect URL** paste exactly: `http://127.0.0.1:8810/broker/flattrade/callback`
 3. **Wait for approval.** The key first shows **Pending**. Come back when it says approved.
 4. **Copy the keys.** Press the eye icon and copy the **API key** and the **API secret**.
-5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. Flattrade's own login page opens; log in there. You come back to Market Lab and the prices start. Flattrade asks for this login **once every day**: just press the blue **Log in** button at the top.
+5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. Flattrade's own login page opens; log in there. You come back to Trade Easy and the prices start. Flattrade asks for this login **once every day**: just press the blue **Log in** button at the top.
 
 **What goes in which box**
 
@@ -371,7 +371,7 @@ The same guides are inside the app. Click your broker to open it.
 2. **Create an app.** Press **Create New App**. Choose **Trading API** and also **Live Broadcast API**.
 3. **Fill in the form.** Type any name. As **Redirect URL** paste exactly: `http://127.0.0.1:8810/broker/paytm/callback` Leave the postback URL empty.
 4. **Copy the two keys.** When the app says **Active**, open **My Apps** and copy the **API key** and **API secret**.
-5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. Paytm Money's own login page opens; log in there. You come back to Market Lab and the prices start. Paytm Money asks for this login **once every day**: just press the blue **Log in** button at the top.
+5. **Paste, save, log in.** Paste the two values in the app and press **Save & log in**. Paytm Money's own login page opens; log in there. You come back to Trade Easy and the prices start. Paytm Money asks for this login **once every day**: just press the blue **Log in** button at the top.
 
 **What goes in which box**
 
@@ -386,9 +386,9 @@ The same guides are inside the app. Click your broker to open it.
 
 ### Are my keys safe?
 - They are stored only on your computer, in `data/settings.json`. The page never shows them again.
-- They are sent to one place: your own broker. There is no Market Lab server.
+- They are sent to one place: your own broker. There is no Trade Easy server.
 - The `data` folder is listed in `.gitignore`, so Git leaves it out if you publish your copy. If you share the folder or a ZIP of it yourself, **delete `data/settings.json` first** (and `data/secrets.json` if you used an older version).
-- Market Lab only reads prices. It contains no code that places orders.
+- Trade Easy only reads prices. It contains no code that places orders.
 - You can remove a broker's keys, or go back to free data, from the same panel at any time.
 
 ## What's inside
@@ -416,8 +416,8 @@ You need **Python 3.10 or newer** ([python.org/downloads](https://www.python.org
 
 **Mac / Linux**
 ```bash
-git clone https://github.com/heysanjeevv/market-lab.git   # or: Code > Download ZIP
-cd market-lab
+git clone https://github.com/lakshya2901/trading-tools.git   # private repository
+cd trading-tools/market-lab
 bash install.sh
 ```
 
@@ -440,9 +440,15 @@ NSE's public website (index members, quotes, company filings), Yahoo Finance (pr
 (headlines) and Wikipedia (company summaries), each fetched politely from your own computer for your own use. Optional: market data from your own broker, with **your own** keys (see Live prices above). The public NSE instrument list comes from Upstox's or Zerodha's published file. Check each source's terms before using the data for anything else.
 
 ## Updating from an older version
-1. Close the running Market Lab window, then download the new ZIP and extract it.
+1. Close the running Trade Easy window, then download the new ZIP and extract it.
 2. Copy your old `data` folder into the new folder. This keeps your history, backtest and saved keys; Angel One keys from the older version keep working.
 3. Run `install.bat` (Windows) or `bash install.sh` (Mac) once, then start it as usual.
 
 ## License
 MIT. See [LICENSE](LICENSE).
+
+## Credits
+
+Trade Easy is built on the open-source [market-lab](https://github.com/heysanjeevv/market-lab) by heysanjeevv (MIT licence, original notice kept in `LICENSE`), extended with sector rotation across all listed stocks, news scoring and forecasts, volume surges and an order-flow ranking toggle.
+
+© 2026 Made with love by Lakshya Babel

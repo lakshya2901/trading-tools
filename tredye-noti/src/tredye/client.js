@@ -117,12 +117,12 @@ class TredyeClient {
       if (this.getCookieHeader()) {
         return { ok: true, mode: 'cookie' };
       }
-      throw new Error('Missing Tredye email/password or session cookie');
+      throw new Error('Missing order-flow feed email/password or session cookie');
     }
 
     if (Date.now() < this.backoffUntilMs) {
       const waitSec = Math.ceil((this.backoffUntilMs - Date.now()) / 1000);
-      throw new Error(`Rate limited by Tredye; waiting ${waitSec}s before retry`);
+      throw new Error(`Rate limited by the order-flow feed; waiting ${waitSec}s before retry`);
     }
 
     const normalized = this.email.trim().toLowerCase();
@@ -147,7 +147,7 @@ class TredyeClient {
     if (res.status === 429) {
       const retryAfter = Number(res.headers.get('retry-after')) || 30;
       this.backoffUntilMs = Date.now() + retryAfter * 1000;
-      throw new Error(`Tredye login rate-limited (429). Retry after ${retryAfter}s.`);
+      throw new Error(`Order-flow feed login rate-limited (429). Retry after ${retryAfter}s.`);
     }
 
     const body = await res.json().catch(() => ({}));
@@ -203,7 +203,7 @@ class TredyeClient {
         await this.login();
         return this.requestJson(endpointPath, { retryOn401: false });
       }
-      const err = new Error('Not signed in to Tredye (HTTP 401). Add your Tredye credentials in Settings or .env.');
+      const err = new Error('Not signed in to the cloud order-flow feed (HTTP 401). Add its credentials in Settings or .env.');
       err.status = 401;
       this.lastError = err.message;
       throw err;

@@ -282,7 +282,7 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
 <body>
 <div id="sm">
 <header><h1>SMART MONEY</h1><span class="sub">Every F&amp;O stock and NIFTY, BANKNIFTY, SENSEX: displacement, structure, zones and liquidity, live</span>
-  <span class="sp"></span><button class="rp" id="modebtn" type="button" title="Rank the tiles by price structure (default) or by order flow (from Tredye)">Ranking: Structure</button><button class="rp" id="themebtn" type="button" title="Light or dark"></button><button class="rp" id="rpbtn" type="button" title="Replay a past session">Replay</button><a href="#sectormap" onclick="document.querySelector('#sector-host').scrollIntoView({behavior:'smooth'});return false">Sector map ↓</a><span class="live" id="live"><span class="dot"></span>LIVE · –</span></header>
+  <span class="sp"></span><button class="rp" id="modebtn" type="button" title="Rank the tiles by price structure (default) or by order flow (from Trade Easy Flow)">Ranking: Structure</button><button class="rp" id="themebtn" type="button" title="Light or dark"></button><button class="rp" id="rpbtn" type="button" title="Replay a past session">Replay</button><a href="#sectormap" onclick="document.querySelector('#sector-host').scrollIntoView({behavior:'smooth'});return false">Sector map ↓</a><span class="live" id="live"><span class="dot"></span>LIVE · –</span></header>
 <div id="rbar">
   <span class="rl">Replay</span>
   <select id="rpdate" title="Session to replay"></select>
@@ -450,10 +450,10 @@ function tileHTML(s, big) {
   const r = s.read || {}, st = r.struct, side = s.side;
   const fl = flowOn() ? FLOW[s.sym] : null;
   const stars = fl && fl.agree != null ? Math.max(0, Math.min(5, fl.agree)) : Math.max(1, Math.min(5, Math.ceil(Math.abs(s.disp) / 0.8)));
-  const tag = fl ? `<span class="tag ${fl.side === "BULL" ? "bull" : "bear"}" title="Futures open interest with price (Tredye)">${esc(fl.bu || "FLOW")}</span>` : st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : "";
+  const tag = fl ? `<span class="tag ${fl.side === "BULL" ? "bull" : "bear"}" title="Futures open interest with price (Trade Easy Flow)">${esc(fl.bu || "FLOW")}</span>` : st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : "";
   const vb = volSplit(s);
   const vbx = vb ? `<div class="vbx" title="Volume on rising 5-minute bars (buying) vs falling bars (selling), today"><div class="vt"><span class="up">BUY <b>${vb.b}%</b></span><span class="muted">VOL ${vb.tot}</span><span class="down">SELL <b>${vb.s}%</b></span></div><div class="vs"><i class="b" style="width:${vb.b}%"></i><i class="s" style="width:${vb.s}%"></i></div></div>` : "";
-  const det = big ? `<div class="det">${fl ? `<span>FLOW <b class="${fl.side === "BULL" ? "up" : "down"}">${fl.agree}/${fl.total}</b> · SETUP <b>${fl.setup}</b>${fl.buy != null ? ` · BUY ${Math.round(fl.buy)}%` : ""}${fl.cr != null ? ` · ${fl.cr >= 0 ? "+" : ""}${fl.cr} Cr` : ""}</span>` : ""}<span>ST ${st ? `<b class="${st.dir === "bull" ? "up" : "down"}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</b> ${st.time}` : "–"}</span>${r.ob ? `<span>OB ${Math.abs(r.ob.dist_pct)}% ${r.ob.dist_pct < 0 ? "below" : "above"}</span>` : ""}${r.fvg ? `<span>FVG ${Math.abs(r.fvg.dist_pct)}% ${r.fvg.dist_pct < 0 ? "below" : "above"}</span>` : ""}<span>LIQ ${s.liq && s.liq.length ? `<i style="color:var(--gold);font-style:normal">${s.liq.join(" + ")} swept</i>` : "not swept"}</span></div>` : "";
+  const det = big ? `<div class="det"><span>ST ${st ? `<b class="${st.dir === "bull" ? "up" : "down"}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</b> ${st.time}` : "–"}</span>${r.ob ? `<span>OB ${Math.abs(r.ob.dist_pct)}% ${r.ob.dist_pct < 0 ? "below" : "above"}</span>` : ""}${r.fvg ? `<span>FVG ${Math.abs(r.fvg.dist_pct)}% ${r.fvg.dist_pct < 0 ? "below" : "above"}</span>` : ""}${fl ? `<span title="Order flow (Trade Easy Flow): ${fl ? fl.agree + " of " + fl.total + " checks agree · setup score " + fl.setup + (fl.buy != null ? " · buy " + Math.round(fl.buy) + "%" : "") + (fl.cr != null ? " · " + (fl.cr >= 0 ? "+" : "") + fl.cr + " Cr flow" : "") : ""}">FLOW ${fl ? `<b class="${fl.side === "BULL" ? "up" : "down"}">${fl.agree}/${fl.total}</b> · <b>${Math.round(fl.setup)}</b>` : ""}</span>` : `<span>LIQ ${s.liq && s.liq.length ? `<i style="color:var(--gold);font-style:normal">${s.liq.join(" + ")} swept</i>` : "not swept"}</span>`}</div>` : "";
   return `<div class="tile ${side} ${big ? "big" : ""}" data-s="${s.sym}" data-k="t:${s.sym}" data-v="${s.ltp}">
     <canvas></canvas><div class="lab">${big ? `<span class="logo" style="color:${side === "bull" ? "var(--up)" : "var(--down)"}">${esc(s.sym[0])}</span>` : ""}<b style="display:inline">${esc(s.sym)}</b><br><span class="${s.pct >= 0 ? "up" : "down"}">${pc(s.pct)}</span>${big ? `<br><span class="stars ${side === "bull" ? "up" : "down"}">${"●".repeat(stars)}<span style="opacity:.25">${"●".repeat(5 - stars)}</span></span>` : `<br>${tag}`}</div>
     <span class="rk ${side === "bull" ? "up" : "down"}">${String(s.rank).padStart(2, "0")}</span>${big || s.rank <= 7 ? `<span class="px" ${big ? 'style="bottom:auto;top:19px"' : ""}>${s.ltp.toLocaleString("en-IN", {minimumFractionDigits: 2})}</span>` : ""}${det}</div>`;
@@ -887,14 +887,14 @@ window.addEventListener("rt", e => {
   }
   if (MSYM && ch[MSYM] && $("modal").style.display === "flex") candleTick(ch[MSYM].ltp, Date.now() / 1000, ch[MSYM].prev);
 });
-// ---------- ranking mode: price structure (displacement from the open) or order flow (Tredye's setup score) ----------
+// ---------- ranking mode: price structure (displacement from the open) or order flow (the Trade Easy Flow setup score) ----------
 let MODE = (() => { try { return localStorage.getItem("ml-sm-mode") === "flow" ? "flow" : "structure"; } catch (e) { return "structure"; } })(), FLOW = {}, FLOWOK = null;
 const flowOn = () => MODE === "flow" && FLOWOK;
 function modeLabel() {
   const b = $("modebtn"); if (!b) return;
-  b.textContent = MODE === "flow" ? (FLOWOK === false ? "Ranking: Order flow (Tredye off)" : "Ranking: Order flow") : "Ranking: Structure";
+  b.textContent = MODE === "flow" ? (FLOWOK === false ? "Ranking: Order flow (Flow off)" : "Ranking: Order flow") : "Ranking: Structure";
   b.classList.toggle("on", MODE === "flow");
-  b.title = MODE === "flow" ? (FLOWOK === false ? "Order flow needs Tredye running on this computer (port 4600). Ranking by structure for now. Click to go back." : "Ranked by Tredye's order-flow setup score within each side. Click to go back to price structure.") : "Rank the tiles by order flow (Tredye) instead of price structure";
+  b.title = MODE === "flow" ? (FLOWOK === false ? "Order flow needs Trade Easy Flow running on this computer (port 4600). Ranking by structure for now. Click to go back." : "Ranked by the Trade Easy Flow setup score within each side. Click to go back to price structure.") : "Rank the tiles by order flow (Trade Easy Flow) instead of price structure";
 }
 async function loadFlow() {
   try { const d = await (await fetch("/api/sm/flow")).json(); FLOW = d.stocks || {}; FLOWOK = Boolean(d.ok); } catch (e) { FLOWOK = false; }

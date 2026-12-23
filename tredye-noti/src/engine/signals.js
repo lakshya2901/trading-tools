@@ -210,7 +210,7 @@ class SignalEngine {
         const title = `${flow.side === 'BULL' ? '🟢' : '🔴'} ${sym} — Top ${flow.side} Flow #${flow.rank} (${flow.agree}/${flow.n})`;
         const message =
           `${sym} (${fmtPrice(stock.ltp)}, ${stock.chg_pct >= 0 ? '+' : ''}${Number(stock.chg_pct || 0).toFixed(2)}%) has held strong ${flow.side} flow (${flow.agree}/${flow.n} signals, strength ${flow.strengthScore}/100, Buy ${fmtBuy(stock.buy_pct)}%, CVD ${flow.rupeeFlowCr >= 0 ? '+' : ''}${flow.rupeeFlowCr.toFixed(2)} Cr). ` +
-          `${obSnippet}. Review on Tredye.`;
+          `${obSnippet}. Review in Trade Easy Flow.`;
 
         alerts.push({
           symbol: sym,
@@ -319,7 +319,7 @@ class SignalEngine {
           priority: 'HIGH',
           side: rem.expectedSide || 'FLAT',
           action: 'REMINDER',
-          title: `⏰ Reminder: ${sym} — Check Tredye Order Flow`,
+          title: `⏰ Reminder: ${sym} — Check Order Flow`,
           message: `Scheduled reminder for ${sym}${rem.note ? ` (${rem.note})` : ''}. Open dashboard to inspect latest candles.`,
           ltp: null,
           chgPct: null,
@@ -415,7 +415,7 @@ class SignalEngine {
           verdictCode: 'NO_DATA',
           verdictTone: 'neutral',
           verdictTitle: 'Waiting for symbol feed…',
-          verdictReason: `${sym} not found in current snapshot. Check symbol spelling or sync Tredye.`,
+          verdictReason: `${sym} not found in current snapshot. Check symbol spelling or refresh Trade Easy Flow.`,
         });
         continue;
       }
@@ -471,7 +471,7 @@ class SignalEngine {
           if (hitUserTarget) reasons.push(`Target ${fmtPrice(item.targetPrice)} reached`);
           if (hitUserStop) reasons.push(`Stop floor ${fmtPrice(item.stopPrice)} breached`);
           if (inBearOB) reasons.push(`Trading INSIDE Bearish Supply OB ${bearZoneStr} (${bearOB.str}×)`);
-          if (flowTurnedBear) reasons.push(`Tredye Flow is ${flow.agree}/${flow.n} BEAR (Sell ${fmtBuy(stock.buy_pct, true)}%, CVD ${flow.rupeeFlowCr >= 0 ? '+' : ''}${flow.rupeeFlowCr.toFixed(1)} Cr)`);
+          if (flowTurnedBear) reasons.push(`Order flow is ${flow.agree}/${flow.n} BEAR (Sell ${fmtBuy(stock.buy_pct, true)}%, CVD ${flow.rupeeFlowCr >= 0 ? '+' : ''}${flow.rupeeFlowCr.toFixed(1)} Cr)`);
 
           verdictTitle = '🛑 STEP BACK / SELL REMINDER';
           verdictReason = reasons.join(' · ') + `. Take a step back, review exit, then switch to "Buy at Right Time" to wait for Bullish OB ${bullZoneStr}.`;

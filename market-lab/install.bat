@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Market Lab - install
+title Trade Easy - install
 rem One-time install on Windows: a private Python environment, the libraries, then your own data and backtest (10-20 min).
 rem Every step stops with a clear message instead of closing the window.
 cd /d "%~dp0"

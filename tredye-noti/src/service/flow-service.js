@@ -765,7 +765,7 @@ class TredyeFlowService {
           shardResolver = async sh => this.client.fetchOrderFlowShard(sh);
           this.setUniverseSource('TREDYE');
         } else {
-          // Tredye's list is unavailable, or all it has is the copy saved on an earlier day. A
+          // the cloud order-flow list is unavailable, or all it has is the copy saved on an earlier day. A
           // connected broker lists every F&O stock (each one with live futures), so that is the list;
           // a live Tredye list from earlier polls is kept through a passing error instead.
           const savedDay = orderflowData ? istDay(Number(orderflowData.asof) * 1000) : null;
@@ -791,7 +791,7 @@ class TredyeFlowService {
             };
             shardResolver = async () => null;
             this.state.sourceMode = tags.live;
-            this.setUniverseSource('BROKER', `All ${listed.length} F&O stocks from ${brokerName}: Tredye's list is unavailable (${why}).`);
+            this.setUniverseSource('BROKER', `All ${listed.length} F&O stocks from ${brokerName}: the cloud order-flow list is unavailable (${why}).`);
           } else if (orderflowData) {
             // the saved copy, with no broker to list the stocks instead (as before)
             this.state.sourceMode = 'LIVE';
@@ -800,7 +800,7 @@ class TredyeFlowService {
             shardResolver = async sh => this.client.fetchOrderFlowShard(sh);
             this.setUniverseSource(
               'TREDYE_SNAPSHOT',
-              `Stock list and order-flow values from a copy saved on ${savedDay}: Tredye's live list is unavailable. Connect Upstox or Zerodha in Settings for the current F&O list.`
+              `Stock list and order-flow values from a copy saved on ${savedDay}: the cloud order-flow list is unavailable. Connect Upstox or Zerodha in Settings for the current F&O list.`
             );
           } else if (this.state.stocksBySymbol.size === 0 && String(process.env.DISABLE_SAMPLE || '').toLowerCase() !== 'true') {
             const sample = createSampleDataset();
@@ -809,7 +809,7 @@ class TredyeFlowService {
             this.state.sourceMode = 'DEMO_FALLBACK';
             this.setUniverseSource(
               'SAMPLE',
-              `Showing ${sample.orderflow.stocks.length} built-in sample stocks: Tredye's list is unavailable (${why})${
+              `Showing ${sample.orderflow.stocks.length} built-in sample stocks: the cloud order-flow list is unavailable (${why})${
                 connected ? ` and ${brokerName} has not listed its F&O stocks yet` : ''
               }. Connect Upstox or Zerodha in Settings to load every F&O stock.`
             );
@@ -1659,7 +1659,7 @@ class TredyeFlowService {
       server.listen(this.port, '127.0.0.1', resolve);
     });
 
-    console.log(`🚀 Tredye Flow Alerts running at ${this.dashboardUrl}`);
+    console.log(`🚀 Trade Easy Flow running at ${this.dashboardUrl}`);
 
     if (this.marketProvider === 'angel') {
       // sign in to Angel One and read its instrument list first, so the first poll already has the F&O stocks

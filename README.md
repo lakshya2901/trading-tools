@@ -1,11 +1,13 @@
-# trading-tools
+# Trade Easy
 
 A personal NSE research setup, run locally on one Mac. Nothing here places orders.
 
+Two programs, one brand: **Trade Easy** (sector rotation, Smart Money, volume surges, news) and **Trade Easy Flow** (order-flow and order-block terminal).
+
 | Folder | What it is |
 |---|---|
-| `market-lab/` | [Market Lab](https://github.com/heysanjeevv/market-lab) (MIT), extended with: sector rotation across all ~2,450 listed stocks, a four-quadrant trend-cycle chart, news scoring and a news-to-price forecast, live volume surges (buying, selling, gone quiet) joined with news, and a Smart Money ranking toggle (price structure or order flow). |
-| `tredye-noti/` | [Tredye Flow Alerts](https://github.com/rohitprasad-code/tredye-noti), extended with an **Angel One** market-data provider (`src/angel/client.js`) and Setup Score as the default sort. |
+| `market-lab/` | **Trade Easy**, built on [market-lab](https://github.com/heysanjeevv/market-lab) (MIT), extended with: sector rotation across all ~2,450 listed stocks, a four-quadrant trend-cycle chart, news scoring and a news-to-price forecast, live volume surges (buying, selling, gone quiet) joined with news, and a Smart Money ranking toggle (price structure or order flow). |
+| `tredye-noti/` | **Trade Easy Flow**, built on [tredye-noti](https://github.com/rohitprasad-code/tredye-noti), extended with an **Angel One** market-data provider (`src/angel/client.js`) and Setup Score as the default sort. |
 | `backtests/` | Entry-time backtests: on the stocks (5-minute bars) and on real option premiums from Groww's backtesting API. Results are in `backtests/out` and `backtests/cache`. |
 | `openalgo-strategies/` | An order-block strategy script for OpenAlgo's `/python` tab (Analyzer Mode first). |
 | `trading.sh`, `*.command` | One command to start, stop and check both programs. |
@@ -13,15 +15,15 @@ A personal NSE research setup, run locally on one Mac. Nothing here places order
 ## Run
 
 ```bash
-./trading.sh start     # Market Lab on :8810, Tredye on :4600
+./trading.sh start     # Trade Easy on :8810, Trade Easy Flow on :4600
 ./trading.sh status
 ./trading.sh stop
 ```
 
 Each program keeps its own keys, none of which are in this repository:
 
-* **Market Lab:** save your Angel One keys from its page (`data/settings.json`, git-ignored). `market-lab/install.sh` builds its Python environment.
-* **Tredye:** create `tredye-noti/.env` with `MARKET_DATA_PROVIDER=angel` and `ANGEL_API_KEY`, `ANGEL_CLIENT_CODE`, `ANGEL_MPIN`, `ANGEL_TOTP_SECRET`. Needs Node 22.5 or newer; run `npm ci` once.
+* **Trade Easy:** save your Angel One keys from its page (`data/settings.json`, git-ignored). `market-lab/install.sh` builds its Python environment.
+* **Trade Easy Flow:** create `tredye-noti/.env` with `MARKET_DATA_PROVIDER=angel` and `ANGEL_API_KEY`, `ANGEL_CLIENT_CODE`, `ANGEL_MPIN`, `ANGEL_TOTP_SECRET`. Needs Node 22.5 or newer; run `npm ci` once.
 
 ## What the backtests found
 
@@ -31,4 +33,6 @@ On 55 sessions, the Smart Money top-3 list at any entry time showed no reliable 
 
 * Educational research code, not investment advice.
 * `tredye-noti` is a modified copy of an upstream project whose `LICENSE` file is empty (its README says MIT). Check with the author before making this repository public.
-* Market Lab is MIT-licensed; its `LICENSE` is kept.
+* The original MIT copyright notice of market-lab is kept in `market-lab/LICENSE`, with the modifications line added.
+
+© 2026 Made with love by Lakshya Babel

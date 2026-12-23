@@ -217,13 +217,13 @@ def finish_login(bid, q):
     b = _broker(bid)
     state, t = _PENDING.get(bid, (None, 0))
     if not state or time.time() - t > 900:
-        raise ValueError(f"This login was not started from Market Lab, or it took too long. Press Log in to {b.name} again.")
+        raise ValueError(f"This login was not started from Trade Easy, or it took too long. Press Log in to {b.name} again.")
     if q.get("state") and bid in ("fyers", "paytm") and not secrets.compare_digest(q["state"], state):
-        raise ValueError(f"This login does not belong to the one Market Lab started. Press Log in to {b.name} again.")
+        raise ValueError(f"This login does not belong to the one Trade Easy started. Press Log in to {b.name} again.")
     try:
         s = b.exchange(_keys(bid), q)
     except (KeyError, TypeError):
-        raise ValueError(f"{b.name} sent an answer Market Lab does not understand. Press Log in and try again.")
+        raise ValueError(f"{b.name} sent an answer Trade Easy does not understand. Press Log in and try again.")
     except ValueError as e:
         raise ValueError(_clean(e, bid))
     _PENDING.pop(bid, None)

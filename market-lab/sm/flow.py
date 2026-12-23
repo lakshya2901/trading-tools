@@ -1,8 +1,8 @@
-"""Order-flow scores for Smart Money, read from Tredye running on this computer (port 4600).
+"""Order-flow scores for Smart Money, read from Trade Easy Flow running on this computer (port 4600).
 
-Tredye scores every F&O stock on five order-flow checks (price against VWAP and POC, buy share, cumulative delta, book
+Trade Easy Flow scores every F&O stock on five order-flow checks (price against VWAP and POC, buy share, cumulative delta, book
 imbalance, futures open-interest build-up) and on its order-block zone. This only reads its public local snapshot; when
-Tredye is not running the answer says so and Smart Money keeps ranking by price structure.
+Trade Easy Flow is not running the answer says so and Smart Money keeps ranking by price structure.
 """
 import json
 import os
@@ -17,7 +17,7 @@ def snapshot():
     if _C["v"] and time.time() - _C["t"] < 5:
         return _C["v"]
     try:
-        with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "MarketLab"}), timeout=8) as r:
+        with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "TradeEasy"}), timeout=8) as r:
             d = json.loads(r.read())
         out = {}
         for s in d.get("stocks", []):
@@ -26,6 +26,6 @@ def snapshot():
                            "bu": s.get("bu"), "cr": s.get("flowCr"), "cvd": f.get("cvd"), "buy": f.get("bp"), "imb": f.get("imb"), "ob": s.get("obStr")}
         v = {"ok": True, "stocks": out, "status": (d.get("meta") or {}).get("status"), "n": len(out), "time": time.time()}
     except Exception as e:
-        v = {"ok": False, "stocks": {}, "error": "Tredye is not running on this computer (start it with npm start in the tredye-noti folder).", "detail": str(e)[:120]}
+        v = {"ok": False, "stocks": {}, "error": "Trade Easy Flow is not running on this computer (start both with ./trading.sh start).", "detail": str(e)[:120]}
     _C.update(t=time.time(), v=v)
     return v

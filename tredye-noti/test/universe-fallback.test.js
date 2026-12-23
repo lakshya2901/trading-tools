@@ -52,7 +52,7 @@ test('no Tredye list: the broker lists every F&O stock, named and sectored, pric
 
   const st = svc.getPublicState();
   assert.strictEqual(st.universeSource, 'BROKER');
-  assert.match(st.universeNote, /^All 4 F&O stocks from Upstox: Tredye's list is unavailable \(Not signed in/);
+  assert.match(st.universeNote, /^All 4 F&O stocks from Upstox: the cloud order-flow list is unavailable \(Not signed in/);
   assert.strictEqual(svc.state.sourceMode, 'UPSTOX_LIVE');
   assert.strictEqual(svc.state.authStatus, 'AUTH_ERROR');
   assert.deepStrictEqual([...svc.state.stocksBySymbol.keys()], ['APARINDS', 'RELIANCE', 'TCS', 'ZZTEST']);
@@ -87,7 +87,7 @@ test('the 10-stock sample is only a stand-in: labelled as such, and replaced onc
   assert.strictEqual(svc.state.universeSource, 'SAMPLE');
   assert.strictEqual(svc.state.sourceMode, 'DEMO_FALLBACK');
   assert.strictEqual(svc.state.stocksBySymbol.size, createSampleDataset().orderflow.stocks.length);
-  assert.match(svc.state.universeNote, /^Showing 10 built-in sample stocks: Tredye's list is unavailable \(Not signed in.*\)\. Connect Upstox or Zerodha in Settings/);
+  assert.match(svc.state.universeNote, /^Showing 10 built-in sample stocks: the cloud order-flow list is unavailable \(Not signed in.*\)\. Connect Upstox or Zerodha in Settings/);
   assert.strictEqual((await svc.getOrderBlockFunnelSnapshot()).meta.universe.source, 'SAMPLE');
 
   // the issue: Upstox connected after the sample loaded used to keep these 10 stocks for good

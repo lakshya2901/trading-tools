@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const metadata = {
-  title: 'OrderBlock — 5-Stage Visual Funnel',
+  title: 'Trade Easy Flow · Order Block Terminal',
   description: 'Real-time 218 NSE F&O OrderBlock & Institutional Flow Terminal',
 };
 

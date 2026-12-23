@@ -15,7 +15,7 @@ if (require.main === module) {
     dryRun: args.has('--dry-run'),
   });
   service.start().catch(err => {
-    console.error('Fatal error starting Tredye Flow Alerts:', err);
+    console.error('Fatal error starting Trade Easy Flow:', err);
     process.exit(1);
   });
 

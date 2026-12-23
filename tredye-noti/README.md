@@ -1,4 +1,4 @@
-# Tredye Flow Alerts — Order Block & Order-Flow Terminal
+# Trade Easy Flow — Order Block & Order-Flow Terminal
 
 A free, open-source ([MIT](LICENSE)) local alternative to [order-block.com/app/orderblock](https://order-block.com/app/orderblock) — a self-hosted Node.js service and real-time **Order Block Terminal** (`http://localhost:4600`) that monitors **218 NSE F&O stocks** during NSE market hours (`09:15–15:30 IST`), blends **Tredye Order Flow** (`cvd`, `poc`, `buildup`, 3m profiles) with **Upstox live quotes, depth, intraday candles & WebSocket V3 ticks**, and detects actionable **Order Blocks (`₹bot–top`)**.
 
@@ -289,3 +289,9 @@ One small chart per rule the live ranking applies (`OB_RULES`: zone width, the 2
 ## License
 
 [MIT](LICENSE)
+
+## Credits
+
+Trade Easy Flow is built on [tredye-noti](https://github.com/rohitprasad-code/tredye-noti) by rohitprasad-code (its README states MIT; the upstream `LICENSE` file is empty), extended with an Angel One market-data provider and Setup Score as the default sort.
+
+© 2026 Made with love by Lakshya Babel

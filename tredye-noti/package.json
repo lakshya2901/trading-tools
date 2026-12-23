@@ -1,7 +1,7 @@
 {
   "name": "tredye-flow-alerts",
   "version": "1.0.0",
-  "description": "Order-flow reminder notifications from Tredye Pulse. Never places trades.",
+  "description": "Trade Easy Flow: order-flow and order-block terminal. Never places trades.",
   "private": true,
   "engines": {
     "node": ">=22.5"
