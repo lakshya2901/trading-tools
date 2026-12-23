@@ -27,6 +27,7 @@ from sx import universe as U
 from sx import rotation as RO
 from sx import impact as IM
 from sx import volume as VO
+from sx import scorecard as SC
 from lab import live as LV
 from lab import swing_live as SW
 from lab import research as RS
@@ -564,6 +565,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"matches": VO.find(q.get("q", ""))})
             if u.path == "/api/rot/volume":
                 return self.send_json(VO.detail(q.get("sym", "").upper()))
+            if u.path == "/api/scorecard":
+                return self.send_json(SC.card(q.get("sym", ""), fast=q.get("fast") == "1"))
             if u.path == "/api/rot/picks":
                 return self.send_json(IM.picks())
             if u.path == "/api/rot/stock":

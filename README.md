@@ -6,7 +6,7 @@ Two programs, one brand: **Trade Easy** (sector rotation, Smart Money, volume su
 
 | Folder | What it is |
 |---|---|
-| `market-lab/` | **Trade Easy**, built on [market-lab](https://github.com/heysanjeevv/market-lab) (MIT), extended with: sector rotation across all ~2,450 listed stocks, a four-quadrant trend-cycle chart, news scoring and a news-to-price forecast, live volume surges (buying, selling, gone quiet) joined with news, and a Smart Money ranking toggle (price structure or order flow). |
+| `market-lab/` | **Trade Easy**, built on [market-lab](https://github.com/heysanjeevv/market-lab) (MIT), extended with: sector rotation across all ~2,450 listed stocks, a four-quadrant trend-cycle chart, news scoring and a news-to-price forecast, live volume surges (buying, selling, gone quiet) joined with news, a **three-lens stock scorecard** (fundamental, sentiment, technical, read side by side), and a Smart Money ranking toggle (price structure or order flow). |
 | `tredye-noti/` | **Trade Easy Flow**, built on [tredye-noti](https://github.com/rohitprasad-code/tredye-noti), extended with an **Angel One** market-data provider (`src/angel/client.js`) and Setup Score as the default sort. |
 | `backtests/` | Entry-time backtests: on the stocks (5-minute bars) and on real option premiums from Groww's backtesting API. Results are in `backtests/out` and `backtests/cache`. |
 | `openalgo-strategies/` | An order-block strategy script for OpenAlgo's `/python` tab (Analyzer Mode first). |

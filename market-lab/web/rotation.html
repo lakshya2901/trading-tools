@@ -337,7 +337,7 @@ function drawStock() {
   if (!SD) { el.hidden = true; return; }
   el.hidden = false;
   const f = SD.forecast, ph = SD.phase;
-  let h = `<div style="display:flex;justify-content:space-between;gap:10px"><div><h3>${esc(SD.sym)} <span class="muted" style="font-weight:500;font-size:13px">${esc(SD.name)}${SD.sector ? " · " + esc(SD.sector) : ""}</span></h3></div><button class="seg" style="border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 10px;cursor:pointer" id="sdx">×</button></div>`;
+  let h = `<div style="display:flex;justify-content:space-between;gap:10px"><div><h3>${esc(SD.sym)} <span class="muted" style="font-weight:500;font-size:13px">${esc(SD.name)}${SD.sector ? " · " + esc(SD.sector) : ""}</span></h3></div><span><button class="seg" style="border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 10px;cursor:pointer;margin-right:6px" data-card="${esc(SD.sym)}">Scorecard</button><button class="seg" style="border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 10px;cursor:pointer" id="sdx">×</button></span></div>`;
   if (f) {
     h += `<div style="margin:6px 0"><span class="chip ${impCls(f.impact)}" style="font-size:12px;height:auto;padding:3px 9px">${esc(f.impact)}</span> <b>${f.score > 0 ? "+" : ""}${f.score.toFixed(2)}</b> overall from ${f.n_items} news items in the last 3 days · main theme: <b>${esc(f.theme)}</b> · now ${rs(f.ltp)} (${pc(f.today)} today)</div>`
       + `<div class="fcards">${fcCard("Close of " + SD.target + " (1 day)", f.d1)}${fcCard("Within 1 week", f.d5)}</div>`
@@ -458,6 +458,9 @@ $("chart").addEventListener("mousemove", e => {
   tip.style.display = "block"; tip.style.left = Math.min(e.clientX - pr.left + 14, pr.width - 290) + "px"; tip.style.top = (e.clientY - pr.top + 14) + "px";
 });
 $("chart").addEventListener("mouseleave", () => { $("tip").style.display = "none"; if (ST.hover && !ST.sel) { ST.hover = null; if (ST.mode === "rrg") drawRRG(); } });
+document.addEventListener("click", e => { const b = e.composedPath().find(n => n.dataset && n.dataset.card); if (b) window.dispatchEvent(new CustomEvent("scorecard", {detail: {sym: b.dataset.card}})); });
+window.addEventListener("openstock", e => openStock(e.detail.sym));
+window.addEventListener("openvolume", e => openVolume(e.detail.sym));
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(paint, 150); });
 // ----------------------------------------------------------------------------------- volume surges: buying, selling, and the news
 let VS = {win: "15"}, VSD = null;
@@ -516,7 +519,7 @@ async function openVolume(sym) {
   const n = d.news;
   el.innerHTML = `<div class="vd"><div style="display:flex;justify-content:space-between;gap:10px"><div><h3 style="margin:0;font-size:17px">${esc(d.sym)} <span class="muted" style="font-weight:500;font-size:13px">${esc(d.name)}${d.sector ? " · " + esc(nm(d.sector)) : ""}</span></h3>`
     + `<div>${rs(d.ltp)} <b class="${d.pct >= 0 ? "up" : "down"}">${pc(d.pct)}</b> today · traded ${cr(d.day.turn)} against ${cr(d.day.normal)} on a normal day${d.day.ratio == null ? "" : ` (<b>×${d.day.ratio}</b> at this time of day)`}</div></div>`
-    + `<div><button class="seg" style="border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer;font:600 11.5px Inter" data-sym="${esc(d.sym)}">News grouped + forecast</button> <button class="seg" id="vdx" style="border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer">×</button></div></div>`
+    + `<div><button class="seg" style="border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer;font:600 11.5px Inter" data-card="${esc(d.sym)}">Scorecard</button> <button class="seg" style="border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer;font:600 11.5px Inter" data-sym="${esc(d.sym)}">News grouped + forecast</button> <button class="seg" id="vdx" style="border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer">×</button></div></div>`
     + `<div class="vw">${d.windows.map(w => `<div>${w.win === "60" ? "Last hour" : "Last " + w.win + " min"}<b>${w.ratio == null ? "–" : "×" + w.ratio}</b>${w.ratio == null ? "not recorded yet" : `<span class="${w.dpx >= 0 ? "up" : "down"}">${pc(w.dpx)}</span> · ${cr(w.turn)}`}</div>`).join("")}</div>`
     + volChart(d.series)
     + `<h4>Is news behind it?</h4><div><span class="vk ${n.kind}">${VK[n.kind]}</span> ${esc(n.verdict)}${n.sector ? "; " + esc(n.sector) : ""}</div>`

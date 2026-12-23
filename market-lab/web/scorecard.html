@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Scorecard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#121826;--ink2:#2b3445;--muted:#6b7487;--line:#e1e5ec;--up:#22a05a;--down:#dc3f54;--amber:#c27c0e}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 Inter,system-ui,sans-serif}
+.mono{font-family:"JetBrains Mono",monospace}
+.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}
+header{display:flex;align-items:flex-start;gap:12px;padding:16px 22px 6px;flex-wrap:wrap}
+header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:-.2px}
+header .sub{color:var(--muted);font-size:12.5px;margin-top:2px;max-width:940px}
+.sp{flex:1}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:6px 22px 10px}
+.srch{position:relative}
+.srch input{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:13px Inter;width:300px;background:#fff;color:var(--ink);outline:none}
+#res{position:absolute;top:38px;left:0;width:380px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px -12px rgba(20,26,38,.4);z-index:9;max-height:300px;overflow:auto}
+#res div{padding:7px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;font-size:12px}
+#res div:hover{background:#f1f4f8}
+.chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font:600 11.5px Inter;color:var(--ink2);cursor:pointer;margin-right:5px}
+.chips button:hover{border-color:#9aa6bb}
+#out{padding:0 22px 22px}
+.top{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.top h2{margin:0;font-size:22px}
+.top .px{font:700 20px "JetBrains Mono",monospace}
+.verdict{flex:1;min-width:300px;border-left:4px solid var(--line);padding:4px 0 4px 14px}
+.verdict b{display:block;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+.lens{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.lens h3{margin:0;font-size:15px}
+.lens .q{color:var(--muted);font-size:11.5px;margin-top:-2px}
+.hd{display:flex;gap:12px;align-items:center}
+.ring{--p:50;--c:#9aa6bb;width:64px;height:64px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#e5e8ee 0);display:flex;align-items:center;justify-content:center;flex:none}
+.ring i{width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font:700 17px "JetBrains Mono",monospace;font-style:normal}
+.chip{display:inline-block;font:700 11px Inter;border-radius:6px;padding:3px 9px;letter-spacing:.03em}
+.chip.Positive{background:#e8f6ee;color:#14753f}.chip.Negative{background:#fdecef;color:#b3243a}.chip.Mixed{background:#fff3d6;color:#8a5a00}.chip.NoReading,.chip.Reading{background:#eef0f4;color:#566075}
+.hz{color:var(--muted);font-size:10.5px;margin-top:3px}
+ul{list-style:none;margin:2px 0;padding:0}
+li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #f0f2f6;font-size:12.2px}
+li:last-child{border:0}
+li i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:5px;background:#b8c0cf}
+li i.p{background:var(--up)}li i.n{background:var(--down)}
+h4{margin:6px 0 2px;font:700 10px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:11.5px}
+.kv span:nth-child(odd){color:var(--muted)}.kv span:nth-child(even){font-family:"JetBrains Mono",monospace;text-align:right}
+.news a{color:inherit}
+.news div{padding:5px 0;border-bottom:1px solid #f0f2f6;font-size:11.8px}
+.news small{display:block;color:var(--muted);font-size:10.5px}
+.sc{font:700 10.5px "JetBrains Mono",monospace;border-radius:5px;padding:1px 5px;margin-right:5px}
+.sc.p{background:#e8f6ee;color:#14753f}.sc.n{background:#fdecef;color:#b3243a}.sc.z{background:#eef0f4;color:#566075}
+.note{color:var(--muted);font-size:11.5px;margin:10px 2px 0}
+.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;cursor:pointer;font:600 11.5px Inter;color:var(--ink2)}
+.empty{padding:36px;text-align:center;color:var(--muted)}
+.load{color:var(--muted);font-style:italic}
+</style>
+</head>
+<body>
+<header id="scroot">
+  <div>
+    <h1>Stock Scorecard <span class="muted" style="font-weight:500;font-size:14px">fundamental, sentiment, technical</span></h1>
+    <div class="sub">Three ways a stock can grow or fall, read side by side. <b>Fundamental</b> is the business itself (months to years), <b>sentiment</b> is what the news says (hours to weeks), <b>technical</b> is what the price and volume are doing (days to weeks). Where they agree the case is stronger; where they disagree, the disagreement is the thing to understand.</div>
+  </div>
+</header>
+<div class="bar">
+  <span class="srch"><input id="q" placeholder="Search any stock: symbol or name" autocomplete="off"><div id="res" hidden></div></span>
+  <span class="chips" id="chips"></span>
+</div>
+<div id="out"><div class="empty">Search a stock above, or click one of the names.</div></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pc = x => x == null ? "–" : (x > 0 ? "+" : "") + Number(x).toFixed(2) + "%";
+const rs = x => x == null ? "–" : "₹" + Number(x).toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const COL = {Positive: "#22a05a", Negative: "#dc3f54", Mixed: "#c27c0e", "No reading": "#9aa6bb", "Reading…": "#9aa6bb"};
+const ago = t => { const m = Math.max(0, (Date.now() / 1000 - t) / 60); return m < 60 ? Math.round(m) + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
+const SYMS = ["RELIANCE", "HDFCBANK", "BEL", "SBIN", "TCS", "ICICIBANK", "SUNPHARMA"];
+$("chips").innerHTML = '<span class="muted" style="font-size:11.5px;margin-right:6px">Try</span>' + SYMS.map(s => `<button data-s="${s}">${s}</button>`).join("");
+let CUR = null, SEQ = 0;
+
+const LENS = {
+  fundamental: ["Fundamental", "Is it a good business at a fair price?"],
+  sentiment: ["Sentiment", "What is the news saying?"],
+  technical: ["Technical", "Is the chart agreeing?"]
+};
+function lens(key, x) {
+  const [name, q] = LENS[key], c = COL[x.verdict] || COL["No reading"], cls = (x.verdict || "").replace(/[^A-Za-z]/g, "");
+  const reasons = (x.reasons || []).map(r => `<li><i class="${r.s > 0 ? "p" : r.s < 0 ? "n" : ""}"></i><span>${esc(r.t)}</span></li>`).join("");
+  const metrics = (x.metrics || []).length ? `<h4>Key numbers</h4><div class="kv">${x.metrics.map(m => `<span>${esc(m.k)}</span><span>${esc(m.v)}</span>`).join("")}</div>` : "";
+  const items = (x.items || []).length ? `<h4>Latest news</h4><div class="news">${x.items.slice(0, 5).map(n => `<div><span class="sc ${n.score >= .25 ? "p" : n.score <= -.25 ? "n" : "z"}">${n.score > 0 ? "+" : ""}${n.score.toFixed(2)}</span>${n.link ? `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title.slice(0, 150))}</a>` : esc(n.title.slice(0, 150))}<small>${esc(n.src)} · ${ago(n.t)}</small></div>`).join("")}</div>` : "";
+  return `<div class="lens"><div class="hd"><div class="ring" style="--p:${x.pending ? 0 : x.score};--c:${c}"><i>${x.pending ? "…" : x.known ? x.score : "–"}</i></div>
+    <div><h3>${name}</h3><div class="q">${q}</div><span class="chip ${cls}" style="margin-top:4px">${esc(x.verdict)}</span>${x.grade ? ` <span class="muted" style="font-size:11px">grade ${esc(x.grade)}</span>` : ""}</div></div>
+    <div class="hz">${x.horizon ? "Time scale: " + esc(x.horizon) : ""}${x.as_of ? " · latest results: " + esc(x.as_of) : ""}</div>
+    ${x.components ? `<div class="hz">Scored on: ${esc(x.components)}</div>` : ""}
+    ${x.pending ? `<div class="load">Reading the company's filings from NSE. The first look at a stock takes about ten seconds; after that it is saved.</div>` : `<ul>${reasons}</ul>`}${metrics}${items}</div>`;
+}
+function draw(d) {
+  if (d.error) { $("out").innerHTML = `<div class="empty">${esc(d.error)}</div>`; return; }
+  const o = d.overall, kn = ["fundamental", "sentiment", "technical"].map(k => d[k]).filter(x => x.known), np = kn.filter(x => x.verdict === "Positive").length, nn = kn.filter(x => x.verdict === "Negative").length;
+  const col = !o ? "#9aa6bb" : np && !nn ? "#22a05a" : nn && !np ? "#dc3f54" : "#c27c0e";
+  $("out").innerHTML = `<div class="top"><div><h2>${esc(d.sym)}</h2><div class="muted">${esc(d.name)}${d.sector ? " · " + esc(d.sector) : ""}${d.industry ? " · " + esc(d.industry) : ""}</div></div>
+    <div><div class="px">${rs(d.ltp)}</div><div class="${(d.pct || 0) >= 0 ? "up" : "down"} mono">${pc(d.pct)} ${d.market === "open" ? "today" : "last session"}</div></div>
+    <div class="verdict" style="border-color:${col}">${o ? `<b>${esc(o.headline)}</b><span>${esc(o.text)}</span>` : `<b class="load">Reading the company's numbers…</b><span class="muted">Sentiment and technical are ready below.</span>`}</div>
+    <div><button class="btn" data-go="openstock">News grouped + forecast</button> <button class="btn" data-go="openvolume">Volume today</button></div></div>
+    <div class="grid">${lens("fundamental", d.fundamental)}${lens("sentiment", d.sentiment)}${lens("technical", d.technical)}</div>
+    <div class="note">How it is scored: each lens is 0 to 100 (50 is neutral); 62 or more is Positive, 38 or less is Negative. Fundamental uses the company's growth, margins, debt, valuation and industry from its NSE filings. Sentiment uses the news of the last 3 days and what such news did to stocks before. Technical uses trend, momentum, strength against Nifty, the 52-week range, today's volume and, for F&amp;O stocks, the Smart Money structure and order flow. A reading, not a prediction and not advice.</div>`;
+}
+async function showCard(sym) {
+  sym = String(sym || "").toUpperCase().trim(); if (!sym) return;
+  CUR = sym; const my = ++SEQ; $("q").value = sym; $("res").hidden = true;
+  $("out").innerHTML = `<div class="empty load">Reading ${esc(sym)}…</div>`;
+  try {
+    draw(await (await fetch(`/api/scorecard?sym=${encodeURIComponent(sym)}&fast=1`)).json());
+    if (my !== SEQ) return;
+    $("scroot").scrollIntoView({behavior: "smooth", block: "start"});
+    const full = await (await fetch(`/api/scorecard?sym=${encodeURIComponent(sym)}`)).json();
+    if (my === SEQ) draw(full);
+  } catch (e) { $("out").innerHTML = `<div class="empty">Could not read this stock. Try again in a moment.</div>`; }
+}
+$("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showCard(b.dataset.s); });
+$("out").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b && CUR) window.dispatchEvent(new CustomEvent(b.dataset.go, {detail: {sym: CUR}})); });
+let t; $("q").addEventListener("input", () => { clearTimeout(t); const q = $("q").value.trim(); if (!q) { $("res").hidden = true; return; }
+  t = setTimeout(async () => { try { const m = (await (await fetch(`/api/rot/find?q=${encodeURIComponent(q)}`)).json()).matches;
+    $("res").innerHTML = m.length ? m.map(x => `<div data-p="${esc(x.sym)}"><span><b>${esc(x.sym)}</b> <span class="muted">${esc(x.name)}</span></span><span class="${(x.pct ?? 0) >= 0 ? "up" : "down"}">${x.pct == null ? "" : pc(x.pct)}</span></div>`).join("") : `<div class="muted">No stock matches.</div>`; $("res").hidden = false; } catch (e) {} }, 200); });
+$("res").addEventListener("click", e => { const p = e.target.closest("[data-p]"); if (p) showCard(p.dataset.p); });
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { const p = $("res").querySelector("[data-p]"); showCard(p ? p.dataset.p : $("q").value); } });
+window.addEventListener("scorecard", e => showCard(e.detail.sym));
+</script>
+</body>
+</html>

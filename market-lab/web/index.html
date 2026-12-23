@@ -162,6 +162,8 @@ html.dark #lpm{--bg:#0a0c10;--bg2:#11141b;--ln:rgba(255,255,255,.1);--tx:#e8ebf1
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="smart-host"></div>
 <div class="divider"></div>
+<div class="section" id="sc-host"></div>
+<div class="divider"></div>
 <div class="section" id="rot-host"></div>
 <div class="divider"></div>
 <div class="section" id="sector-host"></div>
@@ -342,6 +344,7 @@ window.RT = {};
 (async () => {
   await mount("smart-host", "/smart.html");
   document.getElementById("boot").remove();
+  await mount("sc-host", "/scorecard.html");
   await mount("rot-host", "/rotation.html");
   await mount("sector-host", "/sector.html");
   await mount("lab-host", "/lab.html");
