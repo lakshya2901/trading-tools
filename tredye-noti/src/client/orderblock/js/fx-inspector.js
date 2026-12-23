@@ -838,14 +838,10 @@ let _toastStartedAt = 0;
 let _toastBound = false;
 let _lastAnnouncedMsg = '';
 
-function buildUpstoxTradeUrl(s) {
-  if (s && s.et) {
-    return `https://pro.upstox.com/chart?chartSegment=NSE_EQ&chartToken=${encodeURIComponent(String(s.et))}`;
-  }
-  if (s && s.isin) {
-    return `https://upstox.com/stocks/stock/${encodeURIComponent(String(s.isin))}/`;
-  }
-  return 'https://pro.upstox.com/';
+// Sahi's trading terminal (web.sahi.com) has no link to a stock, so this opens the stock on Sahi's own chart page,
+// where a signed-in SAHI account can trade from the chart.
+function buildSahiUrl(s) {
+  return `https://sahicharts.com/charts?symbol=${encodeURIComponent(String(s.s))}`;
 }
 
 function flashCardAttr(cardEl, attr, durationMs = 1300) {
@@ -978,7 +974,7 @@ function handleCopyResult(ok, sym, cardEl) {
       kind: 'copy',
       ico: '✓',
       msg: `Copied ${sym}`,
-      sub: 'Paste in broker · ⌘+Click opens Upstox',
+      sub: 'Paste in broker · ⌘+Click opens Sahi',
     });
   } else {
     flashCardAttr(cardEl, 'data-copy-err', 1300);
@@ -1009,16 +1005,16 @@ async function copyStockCode(sym, cardEl) {
   handleCopyResult(ok, code, cardEl);
 }
 
-function openUpstoxStockTab(s, cardEl) {
+function openSahiStockTab(s, cardEl) {
   if (!s || !s.s || s._anchor) return;
-  const url = buildUpstoxTradeUrl(s);
+  const url = buildSahiUrl(s);
   window.open(url, '_blank', 'noopener,noreferrer');
   flashCardAttr(cardEl, 'data-opened', 1400);
   showActionToast({
     kind: 'open',
     ico: '↗',
-    msg: `Opening ${s.s} in Upstox`,
-    sub: s.et ? 'Upstox Pro chart & order pad' : (s.isin ? 'Upstox stock page' : 'Upstox Pro'),
+    msg: `Opening ${s.s} in Sahi`,
+    sub: 'Sahi chart · sign in to SAHI to trade from it',
     durationMs: 2800,
   });
 }
@@ -1123,9 +1119,9 @@ function bindInteractions() {
       const sym = card.dataset && card.dataset.k;
       const s = sym && M && M.bySym ? M.bySym[sym] : null;
       if (s && !s._anchor) {
-        if (e.metaKey) {
+        if (e.metaKey || e.ctrlKey) {
           e.preventDefault();
-          openUpstoxStockTab(s, card);
+          openSahiStockTab(s, card);
           return;
         }
         copyStockCode(s.s, card);

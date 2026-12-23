@@ -977,9 +977,9 @@ function phTap(e, target) {
   const cardSym = card && card.dataset && card.dataset.k;
   const cardStock = cardSym && PH.body && PH.body.contains(card) && M && M.bySym ? M.bySym[cardSym] : null;
   if (cardStock && !cardStock._anchor) {
-    if (e.metaKey) {
+    if (e.metaKey || e.ctrlKey) {
       if (typeof e.preventDefault === 'function') e.preventDefault();
-      openUpstoxStockTab(cardStock, card);
+      openSahiStockTab(cardStock, card);
       return;
     }
     if (!e._retried) copyStockCode(cardStock.s, card);
