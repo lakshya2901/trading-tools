@@ -87,6 +87,9 @@ def price(sym):
         k = AN.HUB.get(sym) if AN.STATUS.get("state") == "live" else None
         if k and k.get("ltp"):
             prev = k.get("prev") or st.get("prev")
+            if prev and abs(k["ltp"] / prev - 1) > 0.35:        # split or bonus day: the quoted previous close is unadjusted
+                from sx import rotation as RO
+                prev = RO.true_prev(sym, k["ltp"], prev)
             return {**st, "ltp": k["ltp"], "pct": round((k["ltp"] / prev - 1) * 100, 2) if prev else st.get("pct"), "live": True}
     except Exception:
         pass

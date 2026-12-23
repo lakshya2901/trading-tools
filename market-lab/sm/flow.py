@@ -25,7 +25,12 @@ def snapshot():
             out[s["s"]] = {"setup": s.get("setupScore"), "agree": s.get("flowAgree"), "total": s.get("flowTotal") or 5, "side": s.get("flowSide"),
                            "bu": s.get("bu"), "cr": s.get("flowCr"), "cvd": f.get("cvd"), "buy": f.get("bp"), "imb": f.get("imb"), "ob": s.get("obStr")}
         v = {"ok": True, "stocks": out, "status": (d.get("meta") or {}).get("status"), "n": len(out), "time": time.time()}
+        _C["good"] = v
     except Exception as e:
+        good = _C.get("good")
+        if good and time.time() - good["time"] < 120:         # one slow answer must not switch the ranking off
+            _C.update(t=time.time(), v={**good, "stale": True})
+            return _C["v"]
         v = {"ok": False, "stocks": {}, "error": "Trade Easy Flow is not running on this computer (start both with ./trading.sh start).", "detail": str(e)[:120]}
     _C.update(t=time.time(), v=v)
     return v

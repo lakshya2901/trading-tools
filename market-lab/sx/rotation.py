@@ -368,6 +368,22 @@ def fraction():
     return 1.0
 
 
+SPLIT_GUARD = 0.35       # no listed stock really moves 35% in a session: beyond that the previous close is unadjusted
+
+
+def true_prev(sym, ltp, prev):
+    """The previous close to measure today's move from. On a split or bonus day the broker's and NSE's previous close are
+    still the old, unadjusted price, so the stock looks like it crashed (BOSCHLTD -94% on a 1:10 split) and drags its whole
+    sector with it. The daily history is adjusted, so its last close is used instead; None when that is implausible too."""
+    if not (ltp and prev):
+        return prev
+    if abs(ltp / prev - 1) <= SPLIT_GUARD:
+        return prev
+    b = R["base"].get(sym)
+    alt = b and b.get("c1")
+    return alt if alt and abs(ltp / alt - 1) <= SPLIT_GUARD else None
+
+
 def _live():
     """sym -> {ltp, prev, pct, turn (crore)}: the broker's ticks where it has them, NSE's Nifty 500 list otherwise."""
     out, src = {}, "none"
@@ -379,6 +395,9 @@ def _live():
                 ltp, prev, vol = k.get("ltp"), k.get("prev"), k.get("vol")
                 if not (ltp and prev) or s not in R["base"]:
                     continue
+                prev = true_prev(s, ltp, prev)
+                if not prev:
+                    continue
                 h, l = k.get("high"), k.get("low")
                 px = (h + l + ltp) / 3 if h and l else ltp
                 out[s] = {"ltp": ltp, "prev": prev, "pct": (ltp / prev - 1) * 100, "turn": (vol or 0) * px / 1e7, "live": True}
@@ -389,7 +408,10 @@ def _live():
     for s, k in (LV.S.get("stocks") or {}).items():                     # NSE's Nifty 500 list fills any gap
         if s in out or s not in R["base"] or not k.get("ltp") or not k.get("prev"):
             continue
-        out[s] = {"ltp": k["ltp"], "prev": k["prev"], "pct": (k["ltp"] / k["prev"] - 1) * 100, "turn": k.get("value_cr") or 0, "live": False}
+        pv = true_prev(s, k["ltp"], k["prev"])
+        if not pv:
+            continue
+        out[s] = {"ltp": k["ltp"], "prev": pv, "pct": (k["ltp"] / pv - 1) * 100, "turn": k.get("value_cr") or 0, "live": False}
         src = src if src != "none" else "nse"
     if not out:                                                          # nothing live: the last finished session
         for s, b in R["base"].items():

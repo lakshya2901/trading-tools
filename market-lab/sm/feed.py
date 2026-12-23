@@ -217,6 +217,9 @@ def cycle(stocks_too, structure):
             g, nse, dly = GOT.get(s + ".NS"), meta[s], STATE["daily"].get(s)
             ltp = (g or {}).get("ltp") or nse.get("ltp")
             prev = nse.get("prev") or (g or {}).get("prev")
+            if ltp and prev and abs(ltp / prev - 1) > 0.35:          # a split or bonus day: the quoted previous close is unadjusted
+                pdc = (dly or {}).get("pdc")                           # the daily bars are adjusted
+                prev = pdc if pdc and abs(ltp / pdc - 1) <= 0.35 else None
             cl, rt = _broker_closes(s, g["closes"] if g else None)
             opn = nse.get("open") or (float(cl.iloc[0]) if cl is not None and len(cl) else None)
             if not (ltp and prev and opn):

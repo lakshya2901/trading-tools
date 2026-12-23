@@ -3,6 +3,7 @@ Sector Map (sectors, the stocks inside, one stock up close) below, on one page.
 Run ./run.sh, then open http://localhost:8810.
 
 Two data engines run side by side: sm/ (the Smart Money tape) and sx/ (the Sector Map)."""
+import gzip
 import html
 import json
 import os
@@ -28,6 +29,7 @@ from sx import rotation as RO
 from sx import impact as IM
 from sx import volume as VO
 from sx import scorecard as SC
+from sx import groww as GW
 from lab import live as LV
 from lab import swing_live as SW
 from lab import research as RS
@@ -390,14 +392,48 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
+    def _gzip_ok(self, body):
+        return len(body) > 1400 and "gzip" in (self.headers.get("Accept-Encoding") or "")
+
     def send_json(self, obj, code=200):
-        body = json.dumps(obj, default=str).encode()
+        # the live payloads are large (Smart Money's is ~1.9 MB) and highly repetitive: gzip cuts them about tenfold
+        body = json.dumps(obj, default=str, separators=(",", ":")).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
+        if self._gzip_ok(body):
+            body = gzip.compress(body, 5)
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    FAVICON = (b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0f172a"/>'
+               b'<path d="M12 44l12-12 9 8 19-21" fill="none" stroke="#4ade80" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+               b'<circle cx="52" cy="19" r="4" fill="#4ade80"/></svg>')
+
+    def send_static(self, path):
+        """A page, script or style from web/, compressed when the browser accepts it. None when it is not one of ours."""
+        if path in ("/favicon.ico", "/favicon.svg"):
+            body, ctype = self.FAVICON, "image/svg+xml"
+        else:
+            rel = "index.html" if path == "/" else path.lstrip("/")
+            f = (ROOT / "web" / rel).resolve()
+            if not str(f).startswith(str((ROOT / "web").resolve())) or not f.is_file() or f.suffix not in (".html", ".js", ".css", ".svg"):
+                return None
+            body = f.read_bytes()
+            ctype = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml"}[f.suffix]
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        if self._gzip_ok(body):
+            body = gzip.compress(body, 6)
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return True
 
     def stream(self):
         self.send_response(200)
@@ -565,6 +601,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"matches": VO.find(q.get("q", ""))})
             if u.path == "/api/rot/volume":
                 return self.send_json(VO.detail(q.get("sym", "").upper()))
+            if u.path == "/api/groww":
+                sym = q.get("sym", "").upper()
+                return self.send_json(GW.links(sym, (RO.R["uni"].get(sym) or {}).get("name")))
             if u.path == "/api/scorecard":
                 return self.send_json(SC.card(q.get("sym", ""), fast=q.get("fast") == "1"))
             if u.path == "/api/rot/picks":
@@ -590,6 +629,8 @@ class Handler(SimpleHTTPRequestHandler):
             import traceback
             traceback.print_exc()
             return self.send_json({"error": str(e)}, 500)
+        if not u.path.startswith("/api/") and self.send_static(u.path):
+            return
         return super().do_GET()
 
 

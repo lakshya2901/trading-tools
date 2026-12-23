@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Trade Easy</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
@@ -22,7 +23,7 @@ html,body{margin:0;background:#edf0f3}
 html.dark,html.dark body{background:#000}
 html.dark .divider{background:rgba(255,255,255,.08)}
 /* Smart Money draws its own true dark theme (black, glow); the other parts still use the inverted look */
-html.dark body>*:not(#smart-host):not(.divider):not(#top):not(#lpm):not(#made){filter:invert(1) hue-rotate(180deg)}
+html.dark body>*:not(#smart-host):not(.divider):not(#top):not(#lpm):not(#made):not(#nav):not(#pal):not(#toast){filter:invert(1) hue-rotate(180deg)}
 /* pure black page in dark mode: the inverted parts get a white base, which turns black */
 html.dark .section:not(#smart-host){background:#fff}
 html.dark #src{background:#000;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -33,6 +34,34 @@ html.dark #disc{background:#050505;border-bottom-color:rgba(255,255,255,.08);col
 .fab:hover{border-color:#aab3c2}
 .fab svg{width:16px;height:16px}
 #theme{right:16px}
+/* the bar that stays at the top while you scroll: brand, sections, search */
+#nav{position:sticky;top:0;z-index:55;display:flex;align-items:center;gap:4px;padding:6px 18px;background:rgba(15,23,42,.94);backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.08);font:600 12.5px Inter,system-ui,sans-serif;overflow-x:auto;scrollbar-width:none}
+#nav::-webkit-scrollbar{display:none}
+#nav .nb{font:800 14px Inter,system-ui,sans-serif;color:#fff;margin-right:10px;white-space:nowrap;cursor:pointer;letter-spacing:.01em}
+#nav .nb b{color:#4ade80}
+#nav a{color:#94a3b8;text-decoration:none;padding:6px 10px;border-radius:7px;white-space:nowrap;transition:background .15s,color .15s}
+#nav a:hover{color:#e2e8f0;background:rgba(255,255,255,.06)}
+#nav a.on{color:#fff;background:rgba(74,222,128,.14);box-shadow:inset 0 -2px 0 #4ade80}
+#nav .sp{flex:1}
+#nav .q{display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#94a3b8;border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap;font:500 12px Inter,system-ui,sans-serif}
+#nav .q:hover{border-color:rgba(255,255,255,.3);color:#e2e8f0}
+#nav kbd,#pal kbd{font:600 10.5px Inter,system-ui,sans-serif;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 5px;color:#cbd5e1}
+#nav .dot{width:7px;height:7px;border-radius:50%;background:#64748b;margin-left:8px;flex:none}
+#nav .dot.live{background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.18)}
+#pal{position:fixed;inset:0;z-index:90;display:none;align-items:flex-start;justify-content:center;padding-top:12vh;background:rgba(2,6,23,.55);backdrop-filter:blur(3px)}
+#pal.on{display:flex}
+#pal .pb{width:min(640px,94vw);background:#0f172a;border:1px solid #334155;border-radius:14px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7);overflow:hidden;font:13px Inter,system-ui,sans-serif;color:#e2e8f0}
+#pal input{width:100%;border:0;border-bottom:1px solid #1e293b;background:transparent;color:#fff;font:500 16px Inter,system-ui,sans-serif;padding:16px 18px;outline:none}
+#pal .pr{max-height:52vh;overflow:auto}
+#pal .pi{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer}
+#pal .pi.sel,#pal .pi:hover{background:#1e293b}
+#pal .pi b{font-weight:700;min-width:96px}
+#pal .pi .nm{color:#94a3b8;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pal .pi .ch{font:600 12px "JetBrains Mono",monospace}
+#pal .ft{display:flex;gap:16px;flex-wrap:wrap;padding:9px 18px;border-top:1px solid #1e293b;color:#64748b;font-size:11.5px}
+#pal .up{color:#4ade80}#pal .dn{color:#f87171}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:95;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:9px 14px;font:500 12.5px Inter,system-ui,sans-serif;transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #made{text-align:center;font:500 12px Inter,system-ui,sans-serif;color:#6b7487;padding:22px 16px 30px;letter-spacing:.01em}
 #made .heart{color:#e0405a;margin:0 2px}
 #made b{color:#141a26;font-weight:600}
@@ -149,7 +178,7 @@ html.dark #lpm{--bg:#0a0c10;--bg2:#11141b;--ln:rgba(255,255,255,.1);--tx:#e8ebf1
 <div id="top">
 <div id="src" role="group" aria-label="Where live prices come from">
 <script>try { if (localStorage.getItem("ml-api-on") === "1") document.currentScript.parentNode.classList.add("api-on"); } catch (e) {}</script>
- <span class="brand" title="Trade Easy">Trade <b>Easy</b></span><span class="lbl" id="srclbl">Live prices</span>
+ <span class="lbl" id="srclbl">Live prices</span>
  <div class="seg">
   <button class="ch" id="ch-free" type="button"><span class="tick"></span><span>Free data <span class="bdg g">DELAYED</span><small>Yahoo + NSE · delayed a few seconds to 1 min</small></span></button>
   <button class="ch api" id="ch-api" type="button"><span class="tick"></span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Your own broker API <span class="bdg b">LIVE</span><small id="apisub">Angel One, Zerodha, Dhan, Groww, Upstox and more</small></span></button>
@@ -159,6 +188,25 @@ html.dark #lpm{--bg:#0a0c10;--bg2:#11141b;--ln:rgba(255,255,255,.1);--tx:#e8ebf1
 </div>
 <div id="disc"><b>Educational software · not investment advice.</b> Everything on this page is computed on your own computer from public data (or your own broker's feed, if you connect it). Patterns and backtests are not recommendations. You are responsible for your own trades.</div>
 </div>
+<nav id="nav" aria-label="Sections">
+  <span class="nb" data-go="top" title="Back to the top">Trade <b>Easy</b></span>
+  <a href="#smart" data-go="smart-host">Smart Money</a>
+  <a href="#scorecard" data-go="sc-host">Scorecard</a>
+  <a href="#rotation" data-go="rot-host" data-in="chart">Sector Rotation</a>
+  <a href="#volume" data-go="rot-host" data-in="vs">Volume Surges</a>
+  <a href="#picks" data-go="rot-host" data-in="movers">News Picks</a>
+  <a href="#sectors" data-go="sector-host">Sector Map</a>
+  <a href="#swing" data-go="lab-host">Swing Lab</a>
+  <span class="sp"></span>
+  <button class="q" id="qbtn" type="button" title="Search any stock">⌕ Search a stock <kbd>⌘K</kbd></button>
+  <span class="dot" id="ndot" title="Live prices"></span>
+</nav>
+<div id="pal" role="dialog" aria-modal="true" aria-label="Search a stock"><div class="pb">
+  <input id="palq" placeholder="Search any NSE stock: symbol or company" autocomplete="off" spellcheck="false">
+  <div class="pr" id="palr"></div>
+  <div class="ft"><span><kbd>↵</kbd> scorecard</span><span><kbd>⌘</kbd>+<kbd>↵</kbd> open on Groww</span><span><kbd>⇧</kbd>+<kbd>↵</kbd> Groww option chain</span><span><kbd>Esc</kbd> close</span></div>
+</div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="boot">Loading the dashboard…</div>
 <div class="section" id="smart-host"></div>
 <div class="divider"></div>
@@ -170,6 +218,15 @@ html.dark #lpm{--bg:#0a0c10;--bg2:#11141b;--ln:rgba(255,255,255,.1);--tx:#e8ebf1
 <div class="divider"></div>
 <div class="section" id="lab-host"></div>
 <script>
+const VIS = {}, CATCHUP = {};
+const IO = new IntersectionObserver(entries => {
+  for (const e of entries) {
+    const id = e.target.id, was = VIS[id];
+    VIS[id] = e.isIntersecting;
+    if (e.isIntersecting && was === false && CATCHUP[id]) CATCHUP[id]();
+  }
+}, {rootMargin: "600px 0px"});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) for (const id in CATCHUP) if (VIS[id] !== false) CATCHUP[id](); });
 async function mount(hostId, url) {
   const html = await (await fetch(url, {cache: "no-store"})).text();
   const doc = new DOMParser().parseFromString(html, "text/html");
@@ -187,7 +244,19 @@ async function mount(hostId, url) {
     if (p === "querySelectorAll") return s => root.querySelectorAll(s);
     const v = t[p]; return typeof v === "function" ? v.bind(t) : v;
   }});
-  code.forEach(c => new Function("document", c)(scoped));
+  // A part off screen (or in a background tab) skips its timers and its live ticks; when it comes back into view every timer
+  // that was skipped runs once at once, so it is up to date without waiting for its next turn.
+  VIS[hostId] = true;
+  const due = new Set();
+  const ok = () => !document.hidden && VIS[hostId] !== false;
+  const gatedInterval = (fn, ms, ...args) => window.setInterval(() => { if (ok()) { due.delete(fn); fn(...args); } else due.add(fn); }, ms);
+  CATCHUP[hostId] = () => { for (const fn of [...due]) { due.delete(fn); try { fn(); } catch (e) {} } };
+  const scopedWin = new Proxy(window, {get(t, p) {
+    if (p === "addEventListener") return (type, fn, opt) => t.addEventListener(type, type === "rt" ? ev => { if (ok()) fn(ev); } : fn, opt);
+    const v = t[p]; return typeof v === "function" ? v.bind(t) : v;
+  }, set(t, p, v) { t[p] = v; return true; }});
+  code.forEach(c => new Function("document", "setInterval", "window", c)(scoped, gatedInterval, scopedWin));
+  IO.observe(host);
 }
 // One real-time stream for the whole page: your broker's ticks (when you have connected one), pushed by the server
 // every 250 ms (only what changed). Every part listens for the "rt" event; RT keeps the latest tick of each symbol.
@@ -341,6 +410,70 @@ window.RT = {};
   setInterval(() => { if (m.classList.contains("on") || (S && S.mode !== "free" && S.state !== "live")) refresh(); }, 3000);
   setInterval(refresh, 30000);
 })();
+// ---------------------------------------------------------------- navigation, search, Groww
+(function nav() {
+  const N = document.getElementById("nav"), links = [...N.querySelectorAll("a[data-go]")];
+  const target = a => { const h = document.getElementById(a.dataset.go); if (!h) return null; return a.dataset.in && h.shadowRoot ? h.shadowRoot.getElementById(a.dataset.in) || h : h; };
+  const jump = el => { if (!el) return; const y = el.getBoundingClientRect().top + scrollY - N.offsetHeight - 6; scrollTo({top: Math.max(0, y), behavior: "smooth"}); };
+  N.addEventListener("click", e => {
+    const a = e.target.closest("a[data-go]"); if (a) { e.preventDefault(); jump(target(a)); history.replaceState(null, "", a.getAttribute("href")); return; }
+    if (e.target.closest(".nb")) scrollTo({top: 0, behavior: "smooth"});
+  });
+  // the section in view is the one whose top has passed the bar last
+  const spy = () => { let on = null; for (const a of links) { const el = target(a); if (el && el.getBoundingClientRect().top - N.offsetHeight - 40 <= 0) on = a; } links.forEach(a => a.classList.toggle("on", a === on)); };
+  addEventListener("scroll", () => requestAnimationFrame(spy), {passive: true}); setInterval(spy, 1500);
+  window.__navJump = name => { const a = links.find(x => x.getAttribute("href") === "#" + name); if (a) jump(target(a)); };
+  // a link like http://localhost:8810/#volume opens at that section once the parts have loaded
+  window.__navInitial = () => { const h = location.hash.slice(1); if (h) setTimeout(() => window.__navJump(h), 400); };
+  setInterval(() => { const live = window.RT && Object.keys(window.RT).length > 0; document.getElementById("ndot").classList.toggle("live", live); document.getElementById("ndot").title = live ? "Live prices streaming from your broker" : "Prices from free data or the last session"; }, 3000);
+})();
+
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2600); }
+window.teToast = toast;
+// Groww pages are named after the company, so the address is looked up (and remembered) by the server.
+// The tab is opened first, inside the click, so the browser does not block it as a pop-up.
+window.openGroww = async (sym, optionChain) => {
+  const w = window.open("about:blank", "_blank");
+  try {
+    const d = await (await fetch(`/api/groww?sym=${encodeURIComponent(sym)}`)).json();
+    if (!d.found) { if (w) w.close(); toast(`${sym} was not found on Groww.`); return; }
+    if (w) { w.opener = null; w.location = optionChain ? d.options : d.stock; } else window.open(optionChain ? d.options : d.stock, "_blank", "noopener");
+    toast(`Opening ${sym} ${optionChain ? "option chain " : ""}on Groww`);
+  } catch (e) { if (w) w.close(); toast("Could not reach Groww. Check the connection and try again."); }
+};
+// ⌘ / Ctrl + click on any stock row in any part opens it on Groww (with ⇧, its option chain)
+document.addEventListener("click", e => {
+  if (!(e.metaKey || e.ctrlKey)) return;
+  const el = e.composedPath().find(n => n.dataset && (n.dataset.sym || n.dataset.vsym || n.dataset.card || n.dataset.pick || n.dataset.s));
+  if (!el) return;
+  const sym = el.dataset.sym || el.dataset.vsym || el.dataset.card || el.dataset.pick || el.dataset.s;
+  if (!/^[A-Z0-9&.-]{1,20}$/.test(sym)) return;
+  e.preventDefault(); e.stopPropagation(); window.openGroww(sym, e.shiftKey);
+}, true);
+
+(function palette() {
+  const P = document.getElementById("pal"), Q = document.getElementById("palq"), R = document.getElementById("palr");
+  let items = [], sel = 0, t = null;
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const draw = () => { R.innerHTML = items.length ? items.map((x, i) => `<div class="pi ${i === sel ? "sel" : ""}" data-i="${i}"><b>${esc(x.sym)}</b><span class="nm">${esc(x.name)}${x.sector ? " · " + esc(x.sector) : ""}</span><span class="ch ${(x.pct ?? 0) >= 0 ? "up" : "dn"}">${x.pct == null ? "" : (x.pct > 0 ? "+" : "") + x.pct.toFixed(2) + "%"}</span></div>`).join("") : `<div class="pi" style="color:#64748b;cursor:default">${Q.value.trim() ? "No stock matches." : "Type a symbol or a company name."}</div>`; const s = R.querySelector(".sel"); if (s) s.scrollIntoView({block: "nearest"}); };
+  const open = () => { P.classList.add("on"); Q.value = ""; items = []; sel = 0; draw(); setTimeout(() => Q.focus(), 10); };
+  const close = () => P.classList.remove("on");
+  const go = (x, groww, chain) => { if (!x) return; close(); if (groww) return window.openGroww(x.sym, chain); window.dispatchEvent(new CustomEvent("scorecard", {detail: {sym: x.sym}})); window.__navJump("scorecard"); };
+  document.getElementById("qbtn").addEventListener("click", open);
+  addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); P.classList.contains("on") ? close() : open(); return; }
+    if (!P.classList.contains("on")) { if (e.key === "/" && !/INPUT|TEXTAREA/.test((e.composedPath()[0] || {}).tagName || "")) { e.preventDefault(); open(); } return; }
+    if (e.key === "Escape") close();
+    else if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); draw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); go(items[sel] || (Q.value.trim() ? {sym: Q.value.trim().toUpperCase()} : null), e.metaKey || e.ctrlKey || e.shiftKey, e.shiftKey); }
+  });
+  Q.addEventListener("input", () => { clearTimeout(t); const q = Q.value.trim(); if (!q) { items = []; draw(); return; }
+    t = setTimeout(async () => { try { items = (await (await fetch(`/api/rot/find?q=${encodeURIComponent(q)}`)).json()).matches || []; sel = 0; draw(); } catch (e) {} }, 120); });
+  R.addEventListener("click", e => { const d = e.target.closest("[data-i]"); if (d) go(items[+d.dataset.i], e.metaKey || e.ctrlKey || e.shiftKey, e.shiftKey); });
+  P.addEventListener("click", e => { if (e.target === P) close(); });
+})();
+
 (async () => {
   await mount("smart-host", "/smart.html");
   document.getElementById("boot").remove();
@@ -348,6 +481,7 @@ window.RT = {};
   await mount("rot-host", "/rotation.html");
   await mount("sector-host", "/sector.html");
   await mount("lab-host", "/lab.html");
+  window.__navInitial();
 })();
 </script>
 <footer id="made">© 2026 <b>Trade Easy</b> · Made with <span class="heart">♥</span> by <b>Lakshya Babel</b></footer>

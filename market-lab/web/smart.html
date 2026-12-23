@@ -277,6 +277,10 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
 #side .sd-r.ev{border-color:transparent}#side .sd-r .t{flex:none!important;color:var(--muted)}#side .sd-r .n{flex:1;overflow:hidden;text-overflow:ellipsis}
 #side .sd-r b{font-size:8.5px}
 #side .sd-r:hover{background:rgba(91,140,255,.2);border-color:var(--blue)}
+
+/* big tiles: the four detail lines rise from the bottom; the letter badge and the strength dots made them collide with the name */
+#sm .tile.big .logo,#sm .tile.big .stars{display:none}
+#sm .tile.big .lab b{margin-top:1px}
 </style>
 </head>
 <body>
@@ -310,7 +314,7 @@ button.on{background:#eef2ff;border-color:var(--blue);color:var(--blue)}
 </main>
 <div id="tip"></div>
 <div id="modal"><div class="box" id="mbox">
-  <div class="mh"><div><h2 id="mname"></h2><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button id="mx">✕</button></div>
+  <div class="mh"><div><h2 id="mname"></h2><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button id="mgw" type="button" title="Open this stock on Groww (⇧ for its option chain)" style="margin-right:8px;font:600 11.5px Inter,system-ui,sans-serif;border:1px solid #10b981;color:#10b981;background:transparent;border-radius:7px;padding:4px 10px;cursor:pointer">Groww ↗</button><button id="mx">✕</button></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="mtfs"></span><span style="width:10px"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
   <div class="mg"><div><div id="mcw"><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div><div id="rpt"></div></div><div class="lv"><div id="tpanel"></div><div id="mlv"></div></div></div>
   <div class="note">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle updates live every 3 seconds.</div>
@@ -450,7 +454,8 @@ function tileHTML(s, big) {
   const r = s.read || {}, st = r.struct, side = s.side;
   const fl = flowOn() ? FLOW[s.sym] : null;
   const stars = fl && fl.agree != null ? Math.max(0, Math.min(5, fl.agree)) : Math.max(1, Math.min(5, Math.ceil(Math.abs(s.disp) / 0.8)));
-  const tag = fl ? `<span class="tag ${fl.side === "BULL" ? "bull" : "bear"}" title="Futures open interest with price (Trade Easy Flow)">${esc(fl.bu || "FLOW")}</span>` : st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : "";
+  const BU = {"LONG BUILD-UP": "LONG +OI", "SHORT BUILD-UP": "SHORT +OI", "SHORT COVERING": "COVER -OI", "LONG UNWINDING": "UNWIND -OI"};
+  const tag = fl ? `<span class="tag ${fl.side === "BULL" ? "bull" : "bear"}" title="${esc(fl.bu || "Order flow")}: futures open interest with price (Trade Easy Flow)">${esc(BU[fl.bu] || fl.bu || "FLOW")}</span>` : st ? `<span class="tag ${st.dir} ${st.type === "CHoCH" ? "choch" : ""}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</span>` : "";
   const vb = volSplit(s);
   const vbx = vb ? `<div class="vbx" title="Volume on rising 5-minute bars (buying) vs falling bars (selling), today"><div class="vt"><span class="up">BUY <b>${vb.b}%</b></span><span class="muted">VOL ${vb.tot}</span><span class="down">SELL <b>${vb.s}%</b></span></div><div class="vs"><i class="b" style="width:${vb.b}%"></i><i class="s" style="width:${vb.s}%"></i></div></div>` : "";
   const det = big ? `<div class="det"><span>ST ${st ? `<b class="${st.dir === "bull" ? "up" : "down"}">${st.type} ${st.dir === "bull" ? "↑" : "↓"}</b> ${st.time}` : "–"}</span>${r.ob ? `<span>OB ${Math.abs(r.ob.dist_pct)}% ${r.ob.dist_pct < 0 ? "below" : "above"}</span>` : ""}${r.fvg ? `<span>FVG ${Math.abs(r.fvg.dist_pct)}% ${r.fvg.dist_pct < 0 ? "below" : "above"}</span>` : ""}${fl ? `<span title="Order flow (Trade Easy Flow): ${fl ? fl.agree + " of " + fl.total + " checks agree · setup score " + fl.setup + (fl.buy != null ? " · buy " + Math.round(fl.buy) + "%" : "") + (fl.cr != null ? " · " + (fl.cr >= 0 ? "+" : "") + fl.cr + " Cr flow" : "") : ""}">FLOW ${fl ? `<b class="${fl.side === "BULL" ? "up" : "down"}">${fl.agree}/${fl.total}</b> · <b>${Math.round(fl.setup)}</b>` : ""}</span>` : `<span>LIQ ${s.liq && s.liq.length ? `<i style="color:var(--gold);font-style:normal">${s.liq.join(" + ")} swept</i>` : "not swept"}</span>`}</div>` : "";
@@ -808,6 +813,8 @@ function render() {
 }
 async function load() {
   if (REPLAY) return;
+  if (D && D.market && D.market !== "open" && Date.now() - (load.at || 0) < 60000) return;
+  load.at = Date.now();
   try {
     const full = Date.now() - LAST_FULL > 30000;
     const nd = await (await fetch(full ? "/api/sm/live" : "/api/sm/live?paths=0")).json();
@@ -1006,6 +1013,7 @@ let MC, MS, MV, MD = null, MTF = "5m", MSYM = null, MQ = null;
 const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true};
 function openChart(sym) { MSYM = sym; MTF = "5m"; /* stocks open on 5 minutes (18 Dec); 1D is one click away */ $("modal").style.display = "flex"; $("tip").style.display = "none"; loadChart(); clearInterval(MQ); MQ = setInterval(liveCandle, 3000); }
 function closeChart() { $("modal").style.display = "none"; clearInterval(MQ); render(); }
+$("mgw").onclick = e => window.openGroww(MSYM, e.shiftKey);
 $("mx").onclick = closeChart; $("modal").onclick = e => { if (e.target.id === "modal") closeChart(); };
 addEventListener("keydown", e => { if (e.key === "Escape") closeChart(); });
 function bar() {
