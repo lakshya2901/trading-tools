@@ -3,6 +3,7 @@ import React from 'react';
 export const metadata = {
   title: 'Trade Easy Flow · Order Block Terminal',
   description: 'Real-time 218 NSE F&O OrderBlock & Institutional Flow Terminal',
+  icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var m=/(?:^|;\\s*)ob_theme=(light|dark)(?:;|$)/.exec(document.cookie);var ov=m?m[1]:null;var mqL=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)');var mqD=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');var sys=(mqL&&mqL.matches)?'light':(mqD&&mqD.matches)?'dark':'dark';var t=ov||sys;var r=document.documentElement;r.setAttribute('data-theme',t);r.style.colorScheme=t;var mc=document.querySelector('meta[name="color-scheme"]');if(mc)mc.content=ov||'light dark';}catch(e){}})();`;

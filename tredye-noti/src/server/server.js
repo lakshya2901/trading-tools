@@ -443,6 +443,11 @@ function createDashboardServer(appController) {
     res.sendFile(path.join(PUBLIC_DIR, 'settings.html'));
   });
 
+  // The app icon (an order block with a candle bouncing off it). Browsers ask for /favicon.ico by default.
+  app.get('/favicon.ico', (_req, res) => {
+    res.type('image/svg+xml').sendFile(path.join(PUBLIC_DIR, 'favicon.svg'));
+  });
+
   // Static assets from src/server/public
   app.use(
     express.static(PUBLIC_DIR, {
