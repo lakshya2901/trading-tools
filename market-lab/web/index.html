@@ -23,7 +23,7 @@ html,body{margin:0;background:#edf0f3}
 html.dark,html.dark body{background:#000}
 html.dark .divider{background:rgba(255,255,255,.08)}
 /* Smart Money draws its own true dark theme (black, glow); the other parts still use the inverted look */
-html.dark body>*:not(#smart-host):not(.divider):not(#top):not(#lpm):not(#made):not(#nav):not(#pal):not(#toast){filter:invert(1) hue-rotate(180deg)}
+html.dark body>*:not(#smart-host):not(.divider):not(#top):not(#lpm):not(#made):not(#nav):not(#pal):not(#sahim):not(#toast){filter:invert(1) hue-rotate(180deg)}
 /* pure black page in dark mode: the inverted parts get a white base, which turns black */
 html.dark .section:not(#smart-host){background:#fff}
 html.dark #src{background:#000;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -48,6 +48,29 @@ html.dark #disc{background:#050505;border-bottom-color:rgba(255,255,255,.08);col
 #nav kbd,#pal kbd{font:600 10.5px Inter,system-ui,sans-serif;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:0 5px;color:#cbd5e1}
 #nav .dot{width:7px;height:7px;border-radius:50%;background:#64748b;margin-left:8px;flex:none}
 #nav .dot.live{background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.18)}
+#nav .brk{display:inline-flex;align-items:center;gap:2px;margin-left:10px;padding:2px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);flex:none}
+#nav .brk i{font:600 9.5px Inter,system-ui,sans-serif;letter-spacing:.08em;color:#64748b;padding:0 5px 0 6px;font-style:normal}
+#nav .brk button{border:0;background:transparent;color:#94a3b8;font:600 11.5px Inter,system-ui,sans-serif;padding:4px 9px;border-radius:6px;cursor:pointer}
+#nav .brk button:hover{color:#e2e8f0;background:rgba(255,255,255,.06)}
+#nav .brk button.on[data-b="groww"]{background:rgba(16,185,129,.18);color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(16,185,129,.5)}
+#nav .brk button.on[data-b="sahi"]{background:rgba(124,140,255,.2);color:#c0c8ff;box-shadow:inset 0 0 0 1px rgba(124,140,255,.55)}
+#nav .brk button.key{padding:4px 7px;font-size:12px}
+#nav .brk button.key.has::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;margin-left:4px;vertical-align:middle}
+#sahim{position:fixed;inset:0;z-index:92;display:none;align-items:flex-start;justify-content:center;padding-top:10vh;background:rgba(2,6,23,.55);backdrop-filter:blur(3px)}
+#sahim.on{display:flex}
+#sahim .pb{width:min(520px,94vw);background:#0f172a;border:1px solid #334155;border-radius:14px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7);padding:18px 20px;font:13px/1.5 Inter,system-ui,sans-serif;color:#e2e8f0}
+#sahim h3{margin:0 0 4px;font:700 16px Inter,system-ui,sans-serif;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#sahim .st{font:600 11px Inter,system-ui,sans-serif;padding:3px 9px;border-radius:99px;background:#1e293b;color:#94a3b8}
+#sahim .st.ok{background:rgba(34,197,94,.16);color:#86efac}#sahim .st.warn{background:rgba(245,158,11,.16);color:#fcd34d}
+#sahim p{margin:6px 0 12px;color:#94a3b8;font-size:12.5px}#sahim p b{color:#e2e8f0}
+#sahim label{display:block;margin:10px 0 4px;font:600 11.5px Inter,system-ui,sans-serif;color:#94a3b8}
+#sahim input{width:100%;box-sizing:border-box;border:1px solid #334155;background:#0b1220;color:#fff;border-radius:8px;padding:9px 11px;font:500 13px "JetBrains Mono",monospace;outline:none}
+#sahim input:focus{border-color:#7c8cff}
+#sahim .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+#sahim .row button{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:8px 14px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+#sahim .row button:hover{background:#273449}#sahim .row button.pri{background:#4f46e5;border-color:#4f46e5;color:#fff}
+#sahim .row button[hidden]{display:none}
+#sahim .msg{margin-top:10px;min-height:18px;font-size:12.5px;color:#94a3b8}#sahim .msg.ok{color:#86efac}#sahim .msg.err{color:#fca5a5}
 #pal{position:fixed;inset:0;z-index:90;display:none;align-items:flex-start;justify-content:center;padding-top:12vh;background:rgba(2,6,23,.55);backdrop-filter:blur(3px)}
 #pal.on{display:flex}
 #pal .pb{width:min(640px,94vw);background:#0f172a;border:1px solid #334155;border-radius:14px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7);overflow:hidden;font:13px Inter,system-ui,sans-serif;color:#e2e8f0}
@@ -198,13 +221,26 @@ html.dark #lpm{--bg:#0a0c10;--bg2:#11141b;--ln:rgba(255,255,255,.1);--tx:#e8ebf1
   <a href="#sectors" data-go="sector-host">Sector Map</a>
   <a href="#swing" data-go="lab-host">Swing Lab</a>
   <span class="sp"></span>
+  <span class="brk" id="brk" role="group" aria-label="Broker opened by Cmd+Click" title="Which broker ⌘+Click opens (⇧: option chain)"><i>OPEN IN</i><button type="button" data-b="groww" aria-pressed="false">Groww</button><button type="button" data-b="sahi" aria-pressed="false">Sahi</button><button type="button" class="key" id="sahikey" title="Sahi API key" aria-label="Sahi API key">⚙</button></span>
   <button class="q" id="qbtn" type="button" title="Search any stock">⌕ Search a stock <kbd>⌘K</kbd></button>
   <span class="dot" id="ndot" title="Live prices"></span>
 </nav>
 <div id="pal" role="dialog" aria-modal="true" aria-label="Search a stock"><div class="pb">
   <input id="palq" placeholder="Search any NSE stock: symbol or company" autocomplete="off" spellcheck="false">
   <div class="pr" id="palr"></div>
-  <div class="ft"><span><kbd>↵</kbd> scorecard</span><span><kbd>⌘</kbd>+<kbd>↵</kbd> open on Groww</span><span><kbd>⇧</kbd>+<kbd>↵</kbd> Groww option chain</span><span><kbd>Esc</kbd> close</span></div>
+  <div class="ft"><span><kbd>↵</kbd> scorecard</span><span><kbd>⌘</kbd>+<kbd>↵</kbd> open at your broker</span><span><kbd>⇧</kbd>+<kbd>↵</kbd> its option chain</span><span><kbd>Esc</kbd> close</span></div>
+</div></div>
+<div id="sahim" role="dialog" aria-modal="true" aria-label="Sahi"><div class="pb">
+  <h3>Sahi <span class="st" id="sahist">No API key</span></h3>
+  <p>With <b>Sahi</b> chosen, <b>⌘+Click</b> on a stock opens it on web.sahi.com (<b>⇧</b> for its option chain). That needs <b>no key</b>, only that you are logged in to Sahi in this browser. An API key is optional: save it here to check that it works. It stays on this computer and is never shown again.</p>
+  <div id="sahisrc" style="display:none;margin:-4px 0 8px;font-size:12px;color:#fcd34d"></div>
+  <form id="sahif" autocomplete="off">
+    <label for="sahik">Key id</label><input id="sahik" placeholder="pk_…" autocomplete="off" spellcheck="false">
+    <label for="sahis">Secret</label><input id="sahis" type="password" placeholder="sahi_sk_…" autocomplete="new-password" spellcheck="false">
+    <div class="row"><button type="submit" class="pri" id="sahisave">Save &amp; test</button><button type="button" id="sahitest" hidden>Test again</button><button type="button" id="sahirm" hidden>Remove key</button><button type="button" id="sahix">Close</button></div>
+    <div class="msg" id="sahimsg" role="status" aria-live="polite"></div>
+  </form>
+  <div style="margin-top:10px;font-size:11.5px;color:#64748b" id="sahiids"></div>
 </div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="boot">Loading the dashboard…</div>
@@ -441,14 +477,89 @@ window.openGroww = async (sym, optionChain) => {
     toast(`Opening ${sym} ${optionChain ? "option chain " : ""}on Groww`);
   } catch (e) { if (w) w.close(); toast("Could not reach Groww. Check the connection and try again."); }
 };
-// ⌘ / Ctrl + click on any stock row in any part opens it on Groww (with ⇧, its option chain)
+// Sahi: the web terminal opens a stock at /trade?instrument_id=<id> and its option chain at /options_seller?instrument_id=<id>; the
+// server knows the ids (Sahi's public instrument file). Sahi shows its login first if this browser is not signed in.
+window.openSahi = async (sym, optionChain) => {
+  const w = window.open("about:blank", "_blank");
+  let url;
+  try {
+    const d = await (await fetch(`/api/sahi?sym=${encodeURIComponent(sym)}`)).json();
+    url = d.found ? (optionChain ? d.options : d.stock) : `https://web.sahi.com/${optionChain ? "options_seller" : "trade"}?symbol=${encodeURIComponent(sym)}`;
+  } catch (e) { if (w) w.close(); toast("Could not reach the Trade Easy server. Try again."); return; }
+  if (w) { w.opener = null; w.location = url; } else window.open(url, "_blank", "noopener");
+  toast(`Opening ${sym} ${optionChain ? "option chain " : ""}on Sahi`);
+};
+// Which broker ⌘+Click and ⌘K open: kept in this browser, switched by the Groww | Sahi buttons in the top bar.
+(function broker() {
+  const KEY = "te_broker", box = document.getElementById("brk");
+  const get = () => { try { return localStorage.getItem(KEY) === "sahi" ? "sahi" : "groww"; } catch (e) { return "groww"; } };
+  const paint = () => box.querySelectorAll("button[data-b]").forEach(b => { const on = b.dataset.b === get(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  window.teBroker = get;
+  window.openBroker = (sym, chain) => get() === "sahi" ? window.openSahi(sym, chain) : window.openGroww(sym, chain);
+  box.addEventListener("click", e => {
+    const b = e.target.closest("button[data-b]"); if (!b) return;
+    const was = get(); try { localStorage.setItem(KEY, b.dataset.b); } catch (x) {}
+    paint();
+    if (get() !== was) toast(`⌘+Click now opens ${get() === "sahi" ? "Sahi" : "Groww"} (⇧ for the option chain)`);
+  });
+  paint();
+
+  // the optional Sahi API key: saved on this computer, checked against Sahi, never shown again
+  const M = document.getElementById("sahim"), $ = id => document.getElementById(id);
+  const say = (t, k) => { const m = $("sahimsg"); m.textContent = t; m.className = "msg" + (k ? " " + k : ""); };
+  const when = iso => { try { return new Date(iso).toLocaleString("en-IN", {timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false}) + " IST"; } catch (e) { return iso; } };
+  const call = async (url, body) => {
+    const r = await fetch(url, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json", "X-Requested-With": "marketlab"}, body: JSON.stringify(body)});
+    const d = await r.json().catch(() => ({})); return {r, d};
+  };
+  const draw = st => {
+    if (!st) return;
+    const el = $("sahist"); let t = "No API key", k = "";
+    if (st.configured) { if (st.connected) { t = "Key verified"; k = "ok"; } else { t = st.last && st.last.ok === false ? "Key saved · not verified" : "Key saved"; k = "warn"; } }
+    el.textContent = t; el.className = "st" + (k ? " " + k : "");
+    $("sahitest").hidden = !st.configured; $("sahirm").hidden = !st.configured || st.source !== "here";
+    $("sahikey").classList.toggle("has", !!st.configured);
+    const src = $("sahisrc");
+    src.style.display = st.configured ? "block" : "none";
+    src.textContent = st.configured ? `Key ${st.key_id}${st.source === "flow" ? " (saved in Trade Easy Flow; used here too)" : " (saved here)"}` : "";
+    const ins = st.instruments || {};
+    $("sahiids").textContent = ins.count ? `${ins.count.toLocaleString("en-IN")} NSE stocks have a Sahi link · list updated ${when(ins.fetched_at)}` : (ins.error || "Sahi's stock list is still downloading. Links work from a symbol search until then.");
+  };
+  const verdict = (t, st) => t && t.ok
+    ? say(`Sahi accepted the key${st && st.expires_at ? ` · token valid until ${when(st.expires_at)}` : ""}.`, "ok")
+    : say((t && t.error) || "Sahi did not accept the key.", "err");
+  const open = async () => { M.classList.add("on"); say(""); setTimeout(() => $("sahik").focus(), 10); try { draw((await call("/api/sahi/status")).d); } catch (e) {} };
+  const close = () => M.classList.remove("on");
+  $("sahikey").addEventListener("click", open);
+  $("sahix").addEventListener("click", close);
+  M.addEventListener("click", e => { if (e.target === M) close(); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && M.classList.contains("on")) close(); });
+  $("sahif").addEventListener("submit", async e => {
+    e.preventDefault(); $("sahisave").disabled = true; say("Saving and asking Sahi…");
+    try {
+      const {r, d} = await call("/api/sahi/keys", {keyId: $("sahik").value, secret: $("sahis").value});
+      if (!r.ok || d.ok === false) return say(d.error || `Not saved (HTTP ${r.status}).`, "err");
+      $("sahik").value = ""; $("sahis").value = ""; draw(d); verdict(d.test, d);
+    } catch (x) { say("Network error: the key was not saved.", "err"); } finally { $("sahisave").disabled = false; }
+  });
+  $("sahitest").addEventListener("click", async () => {
+    say("Asking Sahi…");
+    try { const {d} = await call("/api/sahi/test", {}); draw(d); verdict(d.test, d); } catch (x) { say("Network error.", "err"); }
+  });
+  $("sahirm").addEventListener("click", async () => {
+    if (!confirm("Remove the Sahi API key saved in Trade Easy from this computer?")) return;
+    try { const {d} = await call("/api/sahi/forget", {}); draw(d); say("Key removed.", "ok"); } catch (x) { say("Network error.", "err"); }
+  });
+  call("/api/sahi/status").then(({d}) => draw(d)).catch(() => {});
+})();
+// ⌘ / Ctrl + click on any stock row in any part opens it at the chosen broker, Groww or Sahi (with ⇧, its option chain)
 document.addEventListener("click", e => {
   if (!(e.metaKey || e.ctrlKey)) return;
   const el = e.composedPath().find(n => n.dataset && (n.dataset.sym || n.dataset.vsym || n.dataset.card || n.dataset.pick || n.dataset.s));
   if (!el) return;
   const sym = el.dataset.sym || el.dataset.vsym || el.dataset.card || el.dataset.pick || el.dataset.s;
   if (!/^[A-Z0-9&.-]{1,20}$/.test(sym)) return;
-  e.preventDefault(); e.stopPropagation(); window.openGroww(sym, e.shiftKey);
+  e.preventDefault(); e.stopPropagation(); window.openBroker(sym, e.shiftKey);
 }, true);
 
 (function palette() {
@@ -458,7 +569,7 @@ document.addEventListener("click", e => {
   const draw = () => { R.innerHTML = items.length ? items.map((x, i) => `<div class="pi ${i === sel ? "sel" : ""}" data-i="${i}"><b>${esc(x.sym)}</b><span class="nm">${esc(x.name)}${x.sector ? " · " + esc(x.sector) : ""}</span><span class="ch ${(x.pct ?? 0) >= 0 ? "up" : "dn"}">${x.pct == null ? "" : (x.pct > 0 ? "+" : "") + x.pct.toFixed(2) + "%"}</span></div>`).join("") : `<div class="pi" style="color:#64748b;cursor:default">${Q.value.trim() ? "No stock matches." : "Type a symbol or a company name."}</div>`; const s = R.querySelector(".sel"); if (s) s.scrollIntoView({block: "nearest"}); };
   const open = () => { P.classList.add("on"); Q.value = ""; items = []; sel = 0; draw(); setTimeout(() => Q.focus(), 10); };
   const close = () => P.classList.remove("on");
-  const go = (x, groww, chain) => { if (!x) return; close(); if (groww) return window.openGroww(x.sym, chain); window.dispatchEvent(new CustomEvent("scorecard", {detail: {sym: x.sym}})); window.__navJump("scorecard"); };
+  const go = (x, groww, chain) => { if (!x) return; close(); if (groww) return window.openBroker(x.sym, chain); window.dispatchEvent(new CustomEvent("scorecard", {detail: {sym: x.sym}})); window.__navJump("scorecard"); };
   document.getElementById("qbtn").addEventListener("click", open);
   addEventListener("keydown", e => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); P.classList.contains("on") ? close() : open(); return; }

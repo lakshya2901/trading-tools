@@ -30,6 +30,7 @@ from sx import impact as IM
 from sx import volume as VO
 from sx import scorecard as SC
 from sx import groww as GW
+from sx import sahi as SH
 from lab import live as LV
 from lab import swing_live as SW
 from lab import research as RS
@@ -514,6 +515,15 @@ class Handler(SimpleHTTPRequestHandler):
             if u.path == "/api/rt/mode":
                 AN.set_mode(body.get("mode"))
                 return self.send_json({"ok": True, **AN.public_status()})
+            if u.path == "/api/sahi/keys":                 # an optional Sahi API key, kept on this computer
+                SH.save_keys(body)
+                return self.send_json({"ok": True, "test": SH.test(), **SH.status()})
+            if u.path == "/api/sahi/test":
+                t = SH.test()
+                return self.send_json({"ok": t["ok"], "test": t, **SH.status()})
+            if u.path == "/api/sahi/forget":
+                SH.forget()
+                return self.send_json({"ok": True, **SH.status()})
             if u.path == "/api/rt/forget":
                 AN.forget_keys(body.get("broker"))
                 return self.send_json({"ok": True, **AN.public_status()})
@@ -601,6 +611,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"matches": VO.find(q.get("q", ""))})
             if u.path == "/api/rot/volume":
                 return self.send_json(VO.detail(q.get("sym", "").upper()))
+            if u.path == "/api/sahi":
+                return self.send_json(SH.links(q.get("sym", "")))
+            if u.path == "/api/sahi/status":
+                return self.send_json({"ok": True, **SH.status()})
             if u.path == "/api/groww":
                 sym = q.get("sym", "").upper()
                 return self.send_json(GW.links(sym, (RO.R["uni"].get(sym) or {}).get("name")))
@@ -657,6 +671,7 @@ def boot():
             time.sleep(120)
     threading.Thread(target=impact_warm, daemon=True).start()
     threading.Thread(target=VO.run, kwargs={"log": log}, daemon=True).start()
+    threading.Thread(target=SH.run, kwargs={"log": log}, daemon=True).start()
     threading.Thread(target=VO.news_run, kwargs={"log": log}, daemon=True).start()
 
     def live_symbols():
