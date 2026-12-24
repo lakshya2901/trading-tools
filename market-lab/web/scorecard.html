@@ -106,7 +106,7 @@ function draw(d) {
   $("out").innerHTML = `<div class="top"><div><h2>${esc(d.sym)}</h2><div class="muted">${esc(d.name)}${d.sector ? " · " + esc(d.sector) : ""}${d.industry ? " · " + esc(d.industry) : ""}</div></div>
     <div><div class="px">${rs(d.ltp)}</div><div class="${(d.pct || 0) >= 0 ? "up" : "down"} mono">${pc(d.pct)} ${d.market === "open" ? "today" : "last session"}</div></div>
     <div class="verdict" style="border-color:${col}">${o ? `<b>${esc(o.headline)}</b><span>${esc(o.text)}</span>` : `<b class="load">Reading the company's numbers…</b><span class="muted">Sentiment and technical are ready below.</span>`}</div>
-    <div><button class="btn" data-go="groww" title="Open on Groww" style="border-color:#10b981;color:#10b981">Groww ↗</button> <button class="btn" data-go="growwoc" title="Groww option chain" style="border-color:#10b981;color:#10b981">Option chain ↗</button> <button class="btn" data-go="openstock">News grouped + forecast</button> <button class="btn" data-go="openvolume">Volume today</button></div></div>
+    <div><button class="btn" data-go="groww" title="Open on Groww" data-brk="{b} ↗" data-brk-title="Open on {b}" data-brk-inline="1" style="border-color:#10b981;color:#10b981">Groww ↗</button> <button class="btn" data-go="growwoc" title="Groww option chain" data-brk="Option chain ↗" data-brk-title="{b} option chain" data-brk-inline="1" style="border-color:#10b981;color:#10b981">Option chain ↗</button> <button class="btn" data-go="openstock">News grouped + forecast</button> <button class="btn" data-go="openvolume">Volume today</button></div></div>
     <div class="grid">${lens("fundamental", d.fundamental)}${lens("sentiment", d.sentiment)}${lens("technical", d.technical)}</div>
     <div class="note">How it is scored: each lens is 0 to 100 (50 is neutral); 62 or more is Positive, 38 or less is Negative. Fundamental uses the company's growth, margins, debt, valuation and industry from its NSE filings. Sentiment uses the news of the last 3 days and what such news did to stocks before. Technical uses trend, momentum, strength against Nifty, the 52-week range, today's volume and, for F&amp;O stocks, the Smart Money structure and order flow. A reading, not a prediction and not advice.</div>`;
 }
@@ -124,7 +124,7 @@ async function showCard(sym) {
 }
 $("chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showCard(b.dataset.s); });
 $("out").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (!b || !CUR) return;
-  if (b.dataset.go === "groww" || b.dataset.go === "growwoc") return window.openGroww(CUR, b.dataset.go === "growwoc");
+  if (b.dataset.go === "groww" || b.dataset.go === "growwoc") return window.openBroker(CUR, b.dataset.go === "growwoc");
   window.dispatchEvent(new CustomEvent(b.dataset.go, {detail: {sym: CUR}})); });
 let t; $("q").addEventListener("input", () => { clearTimeout(t); const q = $("q").value.trim(); if (!q) { $("res").hidden = true; return; }
   t = setTimeout(async () => { try { const m = (await (await fetch(`/api/rot/find?q=${encodeURIComponent(q)}`)).json()).matches;

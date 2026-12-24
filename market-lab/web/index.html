@@ -273,6 +273,7 @@ async function mount(hostId, url) {
   const code = [...doc.querySelectorAll("script:not([src])")].map(s => s.textContent);
   doc.querySelectorAll("script").forEach(s => s.remove());
   root.innerHTML = `<style>${css}</style>` + doc.body.innerHTML;
+  (window.__teRoots = window.__teRoots || []).push(root); if (window.teWatch) window.teWatch(root);   // its Groww / Sahi buttons follow the top-bar choice
   // its code looks things up in its own part only
   const scoped = new Proxy(document, {get(t, p) {
     if (p === "getElementById") return id => root.getElementById(id);
@@ -495,11 +496,28 @@ window.openSahi = async (sym, optionChain) => {
   const get = () => { try { return localStorage.getItem(KEY) === "sahi" ? "sahi" : "groww"; } catch (e) { return "groww"; } };
   const paint = () => box.querySelectorAll("button[data-b]").forEach(b => { const on = b.dataset.b === get(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   window.teBroker = get;
+  // The buttons in the parts that say "Groww ↗" carry data-brk="{b} ↗" (and data-brk-title); they show, and open, the chosen broker.
+  const NAME = {groww: "Groww", sahi: "Sahi"}, ACCENT = {groww: "#10b981", sahi: "#7c8cff"};
+  const relabel = root => root.querySelectorAll("[data-brk]").forEach(el => {
+    const b = get(), n = NAME[b];
+    if (el.dataset.brkNow === b) return;                         // already showing this broker (also stops the observer re-firing)
+    el.dataset.brkNow = b;
+    el.textContent = el.dataset.brk.replace("{b}", n);
+    if (el.dataset.brkTitle) el.title = el.dataset.brkTitle.replace("{b}", n);
+    if (el.dataset.brkInline) {                                  // buttons with inline green: swap it for the broker's colour
+      if (el.dataset.brkStyle0 === undefined) el.dataset.brkStyle0 = el.getAttribute("style") || "";
+      el.setAttribute("style", el.dataset.brkStyle0.replace(/#10b981/g, ACCENT[b]));
+    }
+  });
+  window.teWatch = root => { relabel(root); new MutationObserver(() => relabel(root)).observe(root, {childList: true, subtree: true}); };
+  (window.__teRoots || []).forEach(window.teWatch);
   window.openBroker = (sym, chain) => get() === "sahi" ? window.openSahi(sym, chain) : window.openGroww(sym, chain);
   box.addEventListener("click", e => {
     const b = e.target.closest("button[data-b]"); if (!b) return;
     const was = get(); try { localStorage.setItem(KEY, b.dataset.b); } catch (x) {}
     paint();
+    (window.__teRoots || []).forEach(r => r.querySelectorAll("[data-brk]").forEach(el => delete el.dataset.brkNow));   // force a relabel
+    (window.__teRoots || []).forEach(relabel);
     if (get() !== was) toast(`⌘+Click now opens ${get() === "sahi" ? "Sahi" : "Groww"} (⇧ for the option chain)`);
   });
   paint();

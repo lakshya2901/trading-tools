@@ -196,7 +196,7 @@ table.ag td{padding:2px 4px;text-align:right;font-family:"JetBrains Mono";font-s
 <div class="foot">A technical screen built from NSE and Yahoo data · prices 2-3 s behind NSE for what is on screen, about a minute for the rest · not investment advice</div>
 <div class="tipc" id="tip"></div>
 <div id="modal"><div class="box">
-  <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800" id="mname"></div><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button id="mgw" type="button" title="Open this stock on Groww (⇧ for its option chain)" style="margin-right:8px;font:600 11.5px Inter,system-ui,sans-serif;border:1px solid #10b981;color:#10b981;background:transparent;border-radius:7px;padding:4px 10px;cursor:pointer">Groww ↗</button><button class="close" style="position:static" id="mx">✕</button></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:22px;font-weight:800" id="mname"></div><div class="muted" id="msub"></div><div style="font-size:15px;font-weight:700;margin-top:3px" id="mprice"></div></div><button id="mgw" type="button" title="Open this stock on Groww (⇧ for its option chain)" data-brk="{b} ↗" data-brk-title="Open this stock on {b} (⇧ for its option chain)" data-brk-inline="1" style="margin-right:8px;font:600 11.5px Inter,system-ui,sans-serif;border:1px solid #10b981;color:#10b981;background:transparent;border-radius:7px;padding:4px 10px;cursor:pointer">Groww ↗</button><button class="close" style="position:static" id="mx">✕</button></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="mtfs"></span><span style="width:10px"></span><span id="mlay"></span><span class="tctl"><select id="tstrat" title="Whose trades are drawn"></select><select id="texit" title="Exit rule"><option value="">Default exit</option><option value="rr15">Target 1.5R</option><option value="rr2">Target 2R</option><option value="rr3">Target 3R</option><option value="trail">Trailing stop</option><option value="eod">Hold to 15:15</option></select></span></div>
   <div class="mg"><div><div id="mcw"><div id="mc"></div><canvas id="mo"></canvas></div><div class="evs" id="mev"></div><div id="rpt"></div></div><div class="lv"><div id="tpanel"></div><div id="mlv"></div></div></div>
   <div class="muted" style="font-size:11px;margin-top:8px">Scroll or pinch to zoom · drag to move · switch each layer above · the last candle updates live every 3 seconds</div>
@@ -604,7 +604,7 @@ let MC, MS, MV, MD = null, MTF = "5m", MSYM = null, MQ = null;
 const LAY = {ob: true, fvg: true, structure: true, liquidity: true, vwap: true};
 function openChart(sym) { MSYM = sym; MTF = "5m"; /* stocks open on 5 minutes (18 Dec); 1D is one click away */ $("modal").style.display = "flex"; mload(); clearInterval(MQ); MQ = setInterval(mlive, 3000); }
 function mclose() { $("modal").style.display = "none"; clearInterval(MQ); }
-$("mgw").onclick = e => window.openGroww(MSYM, e.shiftKey);
+$("mgw").onclick = e => window.openBroker(MSYM, e.shiftKey);
 $("mx").onclick = mclose; $("modal").onclick = e => { if (e.target.id === "modal") mclose(); }; addEventListener("keydown", e => { if (e.key === "Escape") mclose(); });
 function mbar() {
   $("mtfs").innerHTML = [["1m", "1m"], ["5m", "5m"], ["15m", "15m"], ["60m", "1H"], ["1d", "D"]].map(([k, l]) => `<button class="mbtn ${k === MTF ? "on" : ""}" data-tf="${k}">${l}</button>`).join(" ");
