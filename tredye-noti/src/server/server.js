@@ -5,6 +5,7 @@ const path = require('node:path');
 const express = require('express');
 const compression = require('compression');
 const { getFontsBundleCss } = require('./fonts-bundle');
+const sahi = require('../sahi');
 const {
   getOrderBlockCssBundle,
   getOrderBlockLightCss,
@@ -232,6 +233,46 @@ function createDashboardServer(appController) {
     const status = appController.disconnectUpstox();
     res.json({ ok: true, status });
   });
+
+  // Sahi: instrument ids for the Cmd+click redirect (public file, no key needed) and an optional API key kept on this machine.
+  // The secret and the token never leave the server; the browser only ever sees a masked key id.
+  sahi.startInstrumentRefresh();
+  app.get('/api/sahi/status', (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, ...sahi.status() });
+  });
+  app.post(
+    '/api/sahi/config',
+    asyncHandler(async (req, res) => {
+      res.set('Cache-Control', 'no-store');
+      try {
+        sahi.saveConfig({ keyId: req.body?.keyId, secret: req.body?.secret });
+      } catch (err) {
+        return res.status(err.status || 400).json({ ok: false, error: err.message });
+      }
+      const test = await sahi.testConnection();
+      res.json({ ok: true, saved: true, test, ...sahi.status() });
+    })
+  );
+  app.post(
+    '/api/sahi/test',
+    asyncHandler(async (_req, res) => {
+      res.set('Cache-Control', 'no-store');
+      const test = await sahi.testConnection();
+      res.json({ ok: test.ok, test, ...sahi.status() });
+    })
+  );
+  app.post('/api/sahi/disconnect', (_req, res) => {
+    sahi.clearConfig();
+    res.json({ ok: true, ...sahi.status() });
+  });
+  app.post(
+    '/api/sahi/instruments/refresh',
+    asyncHandler(async (_req, res) => {
+      await sahi.refreshInstruments({ force: true });
+      res.json({ ok: true, ...sahi.status() });
+    })
+  );
 
   // Market Data Provider Switch & Zerodha Kite MCP Endpoints
   app.post('/api/provider', (req, res) => {

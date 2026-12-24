@@ -290,6 +290,23 @@ function obControlsMount() {
   const pills = [...bar.querySelectorAll(".obc-pill")];
   const syncBtn = bar.querySelector("#obSyncBtn");
 
+  /* which broker ⌘+Click opens: Groww or Sahi (kept in this browser; the Settings page shows the same choice) */
+  const brokerBtns = [...bar.querySelectorAll(".obc-broker-btn")];
+  const paintBroker = () => {
+    const cur = obBroker();
+    brokerBtns.forEach(b => { const on = b.dataset.broker === cur; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+  };
+  brokerBtns.forEach(b => b.addEventListener("click", () => {
+    const was = obBroker();
+    const now = obSetBroker(b.dataset.broker);
+    paintBroker();
+    if (now !== was) {
+      showActionToast({ kind: "open", ico: "↗", msg: `⌘+Click now opens ${now === "sahi" ? "Sahi" : "Groww"}`, sub: "Stock page · ⌘+⇧+Click for the option chain", durationMs: 2200 });
+    }
+  }));
+  window.addEventListener("storage", e => { if (e.key === OB_BROKER_KEY) paintBroker(); });
+  paintBroker();
+
   if (secSel) {
     secSel.addEventListener("change", () => {
       OBF_FEED.load({ sector: secSel.value });

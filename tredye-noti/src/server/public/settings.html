@@ -176,6 +176,67 @@
       </details>
     </section>
 
+    <section class="card-section" id="sahiSection" aria-labelledby="sahiHeading">
+      <div class="card-head">
+        <h2 id="sahiHeading">Open stocks in · Groww or Sahi</h2>
+        <span id="sahiStatusBadge" class="status-pill">No API key</span>
+      </div>
+
+      <p id="sahiMeta" class="help-text">
+        <strong>⌘+Click</strong> on a stock in the Order Block terminal opens it in the broker chosen here (<strong>⌘+⇧+Click</strong> for the option chain).
+        The same choice is the <em>Groww | Sahi</em> toggle in the terminal's top bar. Sahi links need <strong>no key</strong>: the stock ids come from Sahi's public instrument file.
+        You only need to be logged in to web.sahi.com in this browser.
+      </p>
+
+      <div class="field-row" style="margin-bottom:12px;">
+        <div class="field">
+          <label for="brokerSelect">⌘+Click opens</label>
+          <select id="brokerSelect" class="control">
+            <option value="groww">Groww</option>
+            <option value="sahi">Sahi</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Sahi stock ids</label>
+          <div id="sahiIdsInfo" class="help-text" style="margin:0;padding-top:8px;">Loading…</div>
+        </div>
+      </div>
+
+      <details id="sahiKeyDetails">
+        <summary>Sahi API key (optional): save it here instead of in a file</summary>
+        <p class="help-text" style="margin-top:10px;">
+          Create it in SAHI web: profile avatar &rarr; <strong>API Dashboard</strong> &rarr; <strong>Create API key</strong>. The key id starts with <code>pk_</code> and the secret with <code>sahi_sk_</code>;
+          the secret is shown only once. A <em>Regular</em> key must be approved in the dashboard each trading day.
+          It is stored on this computer only (<code>data/sahi-config.json</code>, owner-readable, not uploaded to GitHub) and is never sent back to the browser.
+          Redirects work without it; it is here to verify the key and for future live features.
+        </p>
+        <form id="sahiForm" aria-label="Sahi API key" novalidate>
+          <fieldset class="rule-group">
+            <legend class="visually-hidden">Sahi API key</legend>
+            <div class="field-row">
+              <div class="field">
+                <label for="sahiKeyId">Key id</label>
+                <input type="text" id="sahiKeyId" name="keyId" class="control" placeholder="pk_…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+              </div>
+              <div class="field">
+                <label for="sahiSecret">Secret</label>
+                <div class="input-wrap">
+                  <input type="password" id="sahiSecret" name="secret" class="control" placeholder="sahi_sk_…" autocomplete="new-password" autocorrect="off" autocapitalize="none" spellcheck="false">
+                  <button type="button" id="toggleSahiSecretBtn" class="btn-ui" aria-pressed="false" aria-label="Show Sahi secret">Show</button>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+          <div class="btn-row">
+            <button type="submit" id="sahiSaveBtn" class="btn-ui">Save &amp; test</button>
+            <button type="button" id="sahiTestBtn" class="btn-ui" hidden>Test again</button>
+            <button type="button" id="sahiRemoveBtn" class="btn-ui" hidden>Remove key</button>
+          </div>
+          <div id="sahiStatusMsg" class="form-status" role="status" aria-live="polite"></div>
+        </form>
+      </details>
+    </section>
+
     <section class="card-section" id="zerodhaMcpSection" aria-labelledby="zerodhaMcpHeading">
       <div class="card-head">
         <h2 id="zerodhaMcpHeading">Zerodha Kite MCP</h2>

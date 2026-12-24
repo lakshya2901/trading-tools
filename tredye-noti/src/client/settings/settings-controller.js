@@ -805,4 +805,98 @@
       }
     });
   }
+  // ── Open stocks in Groww or Sahi (⌘+Click in the terminal) + optional Sahi API key ─────────────────────────────
+  (() => {
+    const BROKER_KEY = 'ob_broker'; // the terminal's top-bar toggle reads and writes the same key
+    const sel = document.getElementById('brokerSelect');
+    const badge = document.getElementById('sahiStatusBadge');
+    const idsInfo = document.getElementById('sahiIdsInfo');
+    const form = document.getElementById('sahiForm');
+    if (!sel || !form) return;
+    const keyInput = document.getElementById('sahiKeyId');
+    const secretToggle = bindSecretToggle('toggleSahiSecretBtn', 'sahiSecret', 'Sahi secret');
+    const secretInput = secretToggle?.input || document.getElementById('sahiSecret');
+    const msg = document.getElementById('sahiStatusMsg');
+    const saveBtn = document.getElementById('sahiSaveBtn');
+    const testBtn = document.getElementById('sahiTestBtn');
+    const removeBtn = document.getElementById('sahiRemoveBtn');
+    const details = document.getElementById('sahiKeyDetails');
+
+    try { sel.value = localStorage.getItem(BROKER_KEY) === 'sahi' ? 'sahi' : 'groww'; } catch { /* keep the default */ }
+    sel.addEventListener('change', () => {
+      try { localStorage.setItem(BROKER_KEY, sel.value === 'sahi' ? 'sahi' : 'groww'); } catch { /* not remembered */ }
+    });
+
+    const when = iso => {
+      try { return new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) + ' IST'; } catch { return iso; }
+    };
+    const render = st => {
+      if (!st) return;
+      const ins = st.instruments || {};
+      if (idsInfo) {
+        idsInfo.textContent = ins.count
+          ? `${ins.count.toLocaleString('en-IN')} NSE stocks · updated ${when(ins.fetchedAt)}`
+          : (ins.error || 'Not downloaded yet; links fall back to a symbol search until it is.');
+      }
+      let text = 'No API key';
+      let kind = '';
+      if (st.configured) {
+        if (st.connected) { text = 'Key verified'; kind = 'ok'; }
+        else if (st.lastTest && st.lastTest.ok === false) { text = 'Key saved · not verified'; kind = 'warn'; }
+        else { text = 'Key saved'; kind = 'warn'; }
+      }
+      if (badge) { badge.className = 'status-pill' + (kind ? ` ${kind}` : ''); badge.textContent = text; }
+      if (testBtn) testBtn.hidden = !st.configured;
+      if (removeBtn) removeBtn.hidden = !st.configured;
+      if (keyInput && st.configured && !keyInput.value) keyInput.placeholder = `${st.keyId} (saved)`;
+      if (secretInput && st.configured) secretInput.placeholder = 'saved · paste a new secret to replace it';
+      if (st.configured && details) details.open = true;
+    };
+    const verdict = (t, st) => {
+      if (t && t.ok) {
+        setFormStatus(msg, `Sahi accepted the key${st && st.expiresAt ? ` · token valid until ${when(st.expiresAt)}` : ''}${st && st.scopes && st.scopes.length ? ` · ${st.scopes.length} permissions` : ''}.`, 'ok');
+      } else {
+        setFormStatus(msg, (t && t.error) || 'Sahi did not accept the key.', 'err');
+      }
+    };
+    const call = async (url, body) => {
+      const res = await fetch(url, { method: body === undefined ? 'GET' : 'POST', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+      return { res, data: await res.json().catch(() => ({})) };
+    };
+    const refresh = async () => {
+      try { render((await call('/api/sahi/status')).data); } catch { if (idsInfo) idsInfo.textContent = 'Could not read the Sahi status.'; }
+    };
+
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      saveBtn.disabled = true;
+      setFormStatus(msg, 'Saving and asking Sahi…');
+      try {
+        const { res, data } = await call('/api/sahi/config', { keyId: keyInput.value, secret: secretInput.value });
+        if (!res.ok || data.ok === false) { setFormStatus(msg, data.error || `Not saved (HTTP ${res.status}).`, 'err'); return; }
+        keyInput.value = '';
+        secretInput.value = '';
+        secretToggle?.reset();
+        render(data);
+        verdict(data.test, data);
+      } catch {
+        setFormStatus(msg, 'Network error: the key was not saved.', 'err');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+    testBtn?.addEventListener('click', async () => {
+      testBtn.disabled = true;
+      setFormStatus(msg, 'Asking Sahi…');
+      try { const { data } = await call('/api/sahi/test', {}); render(data); verdict(data.test, data); }
+      catch { setFormStatus(msg, 'Network error.', 'err'); }
+      finally { testBtn.disabled = false; }
+    });
+    removeBtn?.addEventListener('click', async () => {
+      if (!window.confirm('Remove the saved Sahi API key from this computer?')) return;
+      try { const { data } = await call('/api/sahi/disconnect', {}); render(data); setFormStatus(msg, 'Key removed.', 'ok'); if (keyInput) keyInput.placeholder = 'pk_…'; if (secretInput) secretInput.placeholder = 'sahi_sk_…'; }
+      catch { setFormStatus(msg, 'Network error.', 'err'); }
+    });
+    refresh();
+  })();
 })();

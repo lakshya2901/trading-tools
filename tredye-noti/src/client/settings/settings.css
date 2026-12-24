@@ -542,3 +542,6 @@ fieldset.rule-group {
   border: 0 !important;
   white-space: nowrap !important;
 }
+
+/* a button given the `hidden` attribute must actually disappear (e.g. "Remove key" before a key is saved) */
+.btn-ui[hidden] { display: none !important; }

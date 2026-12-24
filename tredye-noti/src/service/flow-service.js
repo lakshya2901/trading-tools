@@ -33,6 +33,8 @@ const FNO_STOCKS = require('../market/fno-sectors.json');
 // the name Groww uses in its page addresses (groww.in/stocks/<name>), for the Cmd+click shortcut; built by scripts/refresh-groww-pages.js
 const GROWW_PAGES = require('../market/groww-pages.json');
 const { printDryRunSummary } = require('./dry-run-printer');
+// Sahi's numeric id for a stock, for the Cmd+click shortcut when Sahi is the chosen broker (web.sahi.com/trade?instrument_id=<id>)
+const sahi = require('../sahi');
 
 class TredyeFlowService {
   constructor(options = {}) {
@@ -561,6 +563,7 @@ class TredyeFlowService {
         et: inst?.exchangeToken || null,
         isin: inst?.isin || null,
         gw: GROWW_PAGES[c.symbol] || null,
+        sh: sahi.idFor(c.symbol),
         sec: String(c.sector || 'OTHER').toUpperCase(),
         g: isBull ? 'bull' : 'bear',
         c: Number(chg.toFixed(2)),
