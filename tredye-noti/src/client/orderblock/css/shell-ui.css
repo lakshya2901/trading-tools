@@ -128,6 +128,29 @@ body.stacked .ob-top-bar { display: none; }
   color: #FF9AA8;
   box-shadow: inset 0 0 0 1px rgba(255, 59, 92, 0.45), 0 0 8px rgba(255, 59, 92, 0.2);
 }
+/* DATA: Angel | Sahi, where the live prices come from (same look as the broker toggle) */
+.obc-data-btn {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 5px;
+  border: 0;
+  background: transparent;
+  color: #9AA8BD;
+  font: 600 11px/1 "Inter Tight", sans-serif;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.obc-data-btn:hover { color: #EEF3FA; background: rgba(255, 255, 255, 0.05); }
+.obc-data-btn[disabled] { opacity: 0.55; cursor: progress; }
+.obc-data-btn.on[data-src="angel"] { background: rgba(255, 170, 70, 0.16); color: #FFC987; box-shadow: inset 0 0 0 1px rgba(255, 170, 70, 0.45); }
+.obc-data-btn.on[data-src="sahi"] { background: rgba(124, 140, 255, 0.18); color: #AEB8FF; box-shadow: inset 0 0 0 1px rgba(124, 140, 255, 0.5); }
+.obc-data-btn:focus-visible { outline: 2px solid #7C8CFF; outline-offset: 1px; }
+:root[data-theme=light] .obc-data-btn { color: #475569; }
+:root[data-theme=light] .obc-data-btn:hover { color: #0B1220; background: rgba(15, 23, 42, 0.06); }
+:root[data-theme=light] .obc-data-btn.on[data-src="angel"] { background: rgba(217, 119, 6, 0.14); color: #92400E; box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.5); }
+:root[data-theme=light] .obc-data-btn.on[data-src="sahi"] { background: rgba(79, 70, 229, 0.12); color: #3730A3; box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.5); }
+@media (max-width: 1380px) { .obc-data-btn { padding: 0 6px; font-size: 10.5px; } }
+
 /* Groww | Sahi: the broker ⌘+Click opens */
 .obc-broker {
   display: inline-flex;
@@ -161,7 +184,13 @@ body.stacked .ob-top-bar { display: none; }
   color: #AEB8FF;
   box-shadow: inset 0 0 0 1px rgba(124, 140, 255, 0.5);
 }
+.obc-broker-btn.on[data-broker="angel"] {
+  background: rgba(255, 170, 70, 0.16);
+  color: #FFC987;
+  box-shadow: inset 0 0 0 1px rgba(255, 170, 70, 0.45);
+}
 .obc-broker-btn:focus-visible { outline: 2px solid #7C8CFF; outline-offset: 1px; }
+:root[data-theme=light] .obc-broker-btn.on[data-broker="angel"] { background: rgba(217, 119, 6, 0.14); color: #92400E; box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.5); }
 :root[data-theme=light] .obc-broker { background: #EEF2F7; border-color: #CBD5E1; }
 :root[data-theme=light] .obc-broker-btn { color: #475569; }
 :root[data-theme=light] .obc-broker-btn:hover { color: #0B1220; background: rgba(15, 23, 42, 0.06); }

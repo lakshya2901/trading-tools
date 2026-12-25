@@ -921,4 +921,121 @@ class Paytm(Broker):
             yield out
 
 
-ALL = {b.id: b for b in (Angel(), Zerodha(), Upstox(), Dhan(), Groww(), Fyers(), Kotak(), FivePaisa(), MStock(), Shoonya(), Flattrade(), Paytm())}
+# ------------------------------------------------------------------------------------------------ Sahi
+def _pb_read(buf):
+    """A protobuf message -> {field number: [values]} (varints as ints, length-delimited as bytes). Enough for Sahi's tick stream."""
+    out, i, n = {}, 0, len(buf)
+    while i < n:
+        key = shift = 0
+        while True:
+            b = buf[i]; i += 1
+            key |= (b & 0x7f) << shift; shift += 7
+            if not b & 0x80:
+                break
+        f, w = key >> 3, key & 7
+        if w == 0:
+            v = shift = 0
+            while True:
+                b = buf[i]; i += 1
+                v |= (b & 0x7f) << shift; shift += 7
+                if not b & 0x80:
+                    break
+            if v >= 1 << 63:
+                v -= 1 << 64                  # int64 two's complement
+        elif w == 2:
+            ln = shift = 0
+            while True:
+                b = buf[i]; i += 1
+                ln |= (b & 0x7f) << shift; shift += 7
+                if not b & 0x80:
+                    break
+            v = bytes(buf[i:i + ln]); i += ln
+        elif w == 1:
+            v = bytes(buf[i:i + 8]); i += 8
+        elif w == 5:
+            v = bytes(buf[i:i + 4]); i += 4
+        else:
+            raise ValueError("unreadable message")
+        out.setdefault(f, []).append(v)
+    return out
+
+
+def _pb_varint(n):
+    out = bytearray()
+    while True:
+        b = n & 0x7f
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def _pb_subscribe(mode, ids):
+    """ClientMessage{ subscribe: Subscribe{ mode, instrument_ids (packed) } }"""
+    packed = b"".join(_pb_varint(i) for i in ids)
+    sub = b"\x08" + _pb_varint(mode) + b"\x12" + _pb_varint(len(packed)) + packed
+    return b"\x0a" + _pb_varint(len(sub)) + sub
+
+
+class Sahi(Broker):
+    id, name, color = "sahi", "Sahi", "#6366f1"
+    site, docs = "https://web.sahi.com/", "https://docs.sahi.com/"
+    cost, free, speed = "Free", True, "Every tick, live"
+    morning_reset = True          # a token lasts until 06:00 IST, so a login is renewed from the early morning, not at midnight
+    ready = ("Your Sahi login", "A Sahi API key (free, made in SAHI web)")
+    fields = (field("key_id", "Key id", "Starts with pk_", False), field("secret", "Secret", "Starts with sahi_sk_; shown only once"))
+    steps = (
+        ("Open the API Dashboard", f"Log in at {a('https://web.sahi.com/', 'web.sahi.com')}, click your profile picture (bottom left) and choose <b>API Dashboard</b>."),
+        ("Create a key", "Press <b>Create API key</b>. Choose <b>Market data</b> access (prices only; it can then never place an order) and finish the two-factor check."),
+        ("Copy both values", "Copy the <b>key id</b> (starts with <code>pk_</code>) and the <b>secret</b> (starts with <code>sahi_sk_</code>). The secret is shown <b>only once</b>."),
+        ("Approve it each day", "A <b>Regular</b> key must be approved in the same dashboard every trading day (press <b>Approve</b>). A <b>TOTP</b> key approves itself, but Trade Easy cannot use those yet."),
+        TEST)
+    shard, limit = 990, 4950      # 1,000 symbols a connection, 5 connections a key
+    WS = "wss://direct.sahi.com/v1/stream/marketdata"
+
+    def login(self, k):
+        from sx import sahi as SH            # the key and today's token live there: one copy for the ⚙ box, this feed and Trade Easy Flow
+        ok, r = SH._mint({"keyId": k["key_id"], "secret": k["secret"]})
+        if not ok:
+            raise Refused(r)
+        SH._D["token"] = r
+        return {"token": r["value"]}
+
+    def wire(self, symbols):
+        from sx import sahi as SH
+        if not SH.id_map():
+            SH.refresh()
+        ids = SH.id_map()
+        return {**{s: str(ids[s]) for s in INDICES if s in ids}, **{s: str(ids[s]) for s in symbols if s in ids}}
+
+    def ws(self, k, s):
+        return self.WS, [f"Authorization: Bearer {s['token']}"]
+
+    def subscribe(self, ws, w):
+        ids = [int(v) for v in w.values()]
+        for part in chunks(ids, 250):
+            ws.send(_pb_subscribe(2, part), opcode=0x2)       # MODE_QUOTE: price, volume, open / high / low, previous close
+
+    def parse(self, msg):
+        if isinstance(msg, str) or not msg:
+            return []
+        out = []
+        top = _pb_read(msg)
+        for field_no in (3, 2):                                  # quote_tick, ltp_tick (acks and errors carry no price)
+            for raw in top.get(field_no, []):
+                t = _pb_read(raw)
+                i = t.get(1, [0])[0]
+                px = t.get(4, [0])[0]
+                if not i or not px:
+                    continue
+                k = {"ltp": px / 100}
+                if t.get(5):
+                    k["t"] = t[5][0] / 1000
+                if field_no == 3:
+                    k.update(vol=t.get(6, [0])[0], prev=t.get(15, [0])[0] / 100, open=t.get(16, [0])[0] / 100,
+                             high=t.get(17, [0])[0] / 100, low=t.get(18, [0])[0] / 100)
+                out.append((str(i), k))
+        return out
+
+
+ALL = {b.id: b for b in (Angel(), Zerodha(), Upstox(), Dhan(), Groww(), Fyers(), Kotak(), FivePaisa(), MStock(), Shoonya(), Flattrade(), Paytm(), Sahi())}

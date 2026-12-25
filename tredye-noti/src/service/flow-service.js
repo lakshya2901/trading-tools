@@ -10,6 +10,7 @@ const { TredyeClient } = require('../tredye/client');
 const { UpstoxClient, normalizeBearerToken, decodeJwtClaims } = require('../upstox/client');
 const { ZerodhaMcpClient } = require('../zerodha/mcp-client');
 const { AngelClient } = require('../angel/client');
+const { SahiClient } = require('../sahi/client');
 const { scoreAndRankUniverse, trailingRangePct } = require('../engine/flow');
 const { locateActionableOB } = require('../engine/orderblocks');
 const { compactIntradayPath } = require('../engine/intraday-path');
@@ -32,6 +33,8 @@ const { createSampleDataset } = require('../../data/sample-fixture');
 const FNO_STOCKS = require('../market/fno-sectors.json');
 // the name Groww uses in its page addresses (groww.in/stocks/<name>), for the Cmd+click shortcut; built by scripts/refresh-groww-pages.js
 const GROWW_PAGES = require('../market/groww-pages.json');
+// the page name Angel One uses (angelone.in/stocks/<name>), checked page by page; built by `python -m sx.angelpage seed` in Trade Easy
+const ANGEL_PAGES = require('../market/angel-pages.json');
 const { printDryRunSummary } = require('./dry-run-printer');
 // Sahi's numeric id for a stock, for the Cmd+click shortcut when Sahi is the chosen broker (web.sahi.com/trade?instrument_id=<id>)
 const sahi = require('../sahi');
@@ -83,6 +86,8 @@ class TredyeFlowService {
             }
           : undefined)
     );
+    // Sahi: the same kind of feed, from Sahi's API (key saved on the Settings page)
+    this.sahi = new SahiClient(options.sahiClient || (options.dbPath ? { dataDir: dataBaseDir } : undefined));
     const envProvider = String(process.env.MARKET_DATA_PROVIDER || '').trim().toLowerCase();
     const requestedProvider = String(
       options.marketProvider || envProvider || savedCfg?.marketProvider || ''
@@ -91,6 +96,8 @@ class TredyeFlowService {
       .toLowerCase();
     if (this.demoMode && !options.marketProvider) {
       this.marketProvider = 'upstox';
+    } else if (requestedProvider === 'sahi') {
+      this.marketProvider = 'sahi';
     } else if (requestedProvider === 'angel' || requestedProvider === 'angelone' || requestedProvider === 'angel_one') {
       this.marketProvider = 'angel';
     } else if (
@@ -186,12 +193,16 @@ class TredyeFlowService {
 
   getBrokerClient() {
     if (this.marketProvider === 'angel') return this.angel;
+    if (this.marketProvider === 'sahi') return this.sahi;
     return this.marketProvider === 'zerodha_mcp' ? this.zerodhaMcp : this.upstox;
   }
 
   _brokerSourceTags() {
     if (this.marketProvider === 'angel') {
       return { live: 'ANGEL_LIVE', fut: 'ANGEL_FUT', aggr: 'ANGEL_AGGRESSOR', tape: 'ANGEL_TAPE' };
+    }
+    if (this.marketProvider === 'sahi') {
+      return { live: 'SAHI_LIVE', fut: 'SAHI_FUT', aggr: 'SAHI_AGGRESSOR', tape: 'SAHI_TAPE' };
     }
     if (this.marketProvider === 'zerodha_mcp') {
       return {
@@ -210,7 +221,7 @@ class TredyeFlowService {
   }
 
   isLiveSourceMode(mode = this.state.sourceMode) {
-    return mode === 'LIVE' || mode === 'UPSTOX_LIVE' || mode === 'ZERODHA_MCP_LIVE' || mode === 'ANGEL_LIVE';
+    return mode === 'LIVE' || mode === 'UPSTOX_LIVE' || mode === 'ZERODHA_MCP_LIVE' || mode === 'ANGEL_LIVE' || mode === 'SAHI_LIVE';
   }
 
   /**
@@ -252,7 +263,7 @@ class TredyeFlowService {
             break;
           }
         }
-        await new Promise(r => setTimeout(r, broker.provider === 'zerodha_mcp' || broker.provider === 'angel' ? 380 : 250));
+        await new Promise(r => setTimeout(r, broker.provider === 'zerodha_mcp' || broker.provider === 'angel' || broker.provider === 'sahi' ? 380 : 250));
       }
     } finally {
       this.seedingFutOi = false;
@@ -356,7 +367,7 @@ class TredyeFlowService {
           }
           // anything else: leave this stock unseeded; a later run retries it
         }
-        await new Promise(r => setTimeout(r, broker.provider === 'zerodha_mcp' || broker.provider === 'angel' ? 380 : 250));
+        await new Promise(r => setTimeout(r, broker.provider === 'zerodha_mcp' || broker.provider === 'angel' || broker.provider === 'sahi' ? 380 : 250));
       }
     } finally {
       this.seedingLivePaths = false;
@@ -435,10 +446,12 @@ class TredyeFlowService {
       authStatus: this.state.authStatus,
       hasCredentials: this.client.hasCredentials(),
       marketProvider: this.marketProvider,
+      providerNote: this.providerNote || null,
       broker: this.getBrokerClient().getStatus(),
       upstox: this.upstox.getStatus(),
       zerodhaMcp: this.zerodhaMcp.getStatus(),
       angel: this.angel.getStatus(),
+      sahi: this.sahi.getStatus(),
       lastError: this.state.lastError,
       universeSource: this.state.universeSource,
       universeNote: this.state.universeNote,
@@ -531,7 +544,7 @@ class TredyeFlowService {
     }
     const broker = this.getBrokerClient();
     if (broker?.isConnected() && needFetch.length > 0) {
-      const batchConc = broker.provider === 'zerodha_mcp' || broker.provider === 'angel' ? 1 : 4;
+      const batchConc = broker.provider === 'zerodha_mcp' || broker.provider === 'angel' || broker.provider === 'sahi' ? 1 : 4;
       const fetched = await broker.fetchOneDayCandlesBatch(needFetch, 5, { concurrency: batchConc, ttlMs: 45000 });
       for (const [sym, bars] of fetched) candleMap.set(sym, bars);
     }
@@ -563,6 +576,7 @@ class TredyeFlowService {
         et: inst?.exchangeToken || null,
         isin: inst?.isin || null,
         gw: GROWW_PAGES[c.symbol] || null,
+        ag: ANGEL_PAGES[c.symbol] || null,
         sh: sahi.idFor(c.symbol),
         sec: String(c.sector || 'OTHER').toUpperCase(),
         g: isBull ? 'bull' : 'bear',
@@ -784,7 +798,7 @@ class TredyeFlowService {
           const connected = Boolean(broker?.isConnected());
           const keepTredye = connected && this.state.universeSource === 'TREDYE' && this.state.stocksBySymbol.size > 0;
           const listed = connected && !keepTredye ? await this.brokerUniverse(broker) : [];
-          const brokerName = broker === this.angel ? 'Angel One' : broker === this.zerodhaMcp ? 'Zerodha' : 'Upstox';
+          const brokerName = broker === this.angel ? 'Angel One' : broker === this.sahi ? 'Sahi' : broker === this.zerodhaMcp ? 'Zerodha' : 'Upstox';
           if (keepTredye) {
             orderflowData = keepCurrent();
             shardResolver = async () => null;
@@ -1388,6 +1402,7 @@ class TredyeFlowService {
             upstox: this.upstox.getStatus(),
             zerodhaMcp: this.zerodhaMcp.getStatus(),
             angel: this.angel.getStatus(),
+      sahi: this.sahi.getStatus(),
           });
           this.broadcast('state', this.getPublicState());
         }
@@ -1501,16 +1516,22 @@ class TredyeFlowService {
     const norm =
       provider === 'angel' || provider === 'angelone' || provider === 'angel_one'
         ? 'angel'
+        : provider === 'sahi'
+        ? 'sahi'
         : provider === 'zerodha_mcp' || provider === 'zerodha-mcp' || provider === 'zerodha'
         ? 'zerodha_mcp'
         : 'upstox';
     if (requireConnected && this.marketProvider !== norm) {
-      const target = norm === 'angel' ? this.angel : norm === 'zerodha_mcp' ? this.zerodhaMcp : this.upstox;
+      const target = norm === 'angel' ? this.angel : norm === 'sahi' ? this.sahi : norm === 'zerodha_mcp' ? this.zerodhaMcp : this.upstox;
       if (!target.isConnected()) {
         return {
           ok: false,
           error:
-            norm === 'zerodha_mcp'
+            norm === 'sahi'
+              ? `Sahi is not connected: ${String(this.sahi.lastError || 'save an approved API key in Settings').replace(/\.+$/, '')}.`
+              : norm === 'angel'
+              ? `Angel One is not connected: ${String(this.angel.lastError || 'check the keys in .env').replace(/\.+$/, '')}.`
+              : norm === 'zerodha_mcp'
               ? 'Zerodha Kite MCP is not connected: click Login via Kite MCP, then Verify & Activate MCP (that switches to it once it works).'
               : 'Upstox is not connected: save a 1-Year Analytics Token first.',
           marketProvider: this.marketProvider,
@@ -1522,7 +1543,9 @@ class TredyeFlowService {
       this.upstox.stopWebSocket();
       this.zerodhaMcp.stopWebSocket();
       this.angel.stopWebSocket();
+      this.sahi.stopWebSocket();
       this.marketProvider = norm;
+      this.providerNote = null;
       this._saveEnv({ MARKET_DATA_PROVIDER: norm });
       this.updateConfig({ marketProvider: norm });
       const broker = this.getBrokerClient();
@@ -1681,6 +1704,27 @@ class TredyeFlowService {
         console.log(`⚠️  Angel One: ${err.message}`);
       }
     }
+    if (this.marketProvider === 'sahi') {
+      try {
+        if (await this.sahi.ensureSession()) {
+          console.log('✅ Sahi connected');
+          await this.sahi.ensureInstruments();
+          console.log(`   ${this.sahi.futuresBySymbol.size} F&O stocks, ${this.sahi.instrumentBySymbol.size} NSE stocks mapped`);
+        } else {
+          console.log(`⚠️  Sahi is not connected: ${this.sahi.lastError || 'no API key saved'}`);
+          // a Regular Sahi key needs approving every trading day: do not start the day with no prices. Angel One is used for this
+          // session only (the saved choice stays Sahi, so it is tried again at the next start).
+          if (this.angel.isConfigured() && (await this.angel.ensureSession())) {
+            this.marketProvider = 'angel';
+            this.providerNote = `Sahi was not connected (${this.sahi.lastError || 'no key'}), so Angel One is the source for this session.`;
+            console.log(`   ${this.providerNote}`);
+            await this.angel.ensureInstruments();
+          }
+        }
+      } catch (err) {
+        console.log(`⚠️  Sahi: ${err.message}`);
+      }
+    }
     await this.runPollCycle();
     this.startPollLoop();
   }
@@ -1701,6 +1745,9 @@ class TredyeFlowService {
     } catch {}
     try {
       this.angel.stopWebSocket();
+    } catch {}
+    try {
+      this.sahi.stopWebSocket();
     } catch {}
     this.server?.close();
     this.server?.closeAllConnections?.();

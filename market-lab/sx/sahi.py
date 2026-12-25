@@ -24,7 +24,7 @@ CSV_URL = "https://assets.sahi.com/external/instruments.csv"
 TOKEN_URL = "https://apis.sahi.com/api/v1/apikeys/token"
 MAP_MAX_AGE = 20 * 3600
 _LOCK = threading.Lock()
-_D = {"ids": None, "meta": {"count": 0, "fetched_at": None, "error": None}, "token": None, "last": None}
+_D = {"ids": None, "idx": {}, "meta": {"count": 0, "fetched_at": None, "error": None}, "token": None, "last": None}
 
 
 # ───────────────────────── instrument ids ─────────────────────────
@@ -81,10 +81,37 @@ def parse_instruments(text):
     return out
 
 
+INDEX_NAMES = {"NIFTY": ("NSE", "Nifty 50"), "BANKNIFTY": ("NSE", "Nifty Bank"), "FINNIFTY": ("NSE", "Nifty Fin Service"),
+               "MIDCPNIFTY": ("NSE", "NIFTY MID SELECT"), "SENSEX": ("BSE", "Sensex")}
+
+
+def parse_indices(text):
+    """{NIFTY: id, BANKNIFTY: id, ...} for the five indices Trade Easy shows."""
+    lines = text.splitlines()
+    head = [h.strip() for h in _split(lines[0])] if lines else []
+    col = {h: i for i, h in enumerate(head)}
+    want = {v: k for k, v in INDEX_NAMES.items()}
+    out = {}
+    for ln in lines[1:]:
+        if ",IDX," not in ln:
+            continue
+        f = _split(ln)
+        if len(f) <= max(col.values()) or f[col["instrument_type"]] != "IDX":
+            continue
+        k = want.get((f[col["exchange"]], f[col["company_name"]].strip()))
+        if k and k not in out:
+            try:
+                out[k] = int(f[col["id"]])
+            except ValueError:
+                pass
+    return out
+
+
 def _load_cache():
     try:
         d = json.loads(MAP_FILE.read_text())
         _D["ids"] = d["map"]
+        _D["idx"] = d.get("idx") or {}
         _D["meta"] = {"count": len(d["map"]), "fetched_at": d.get("fetched_at"), "error": None}
         return d.get("fetched_ts", 0)
     except (OSError, ValueError, KeyError):
@@ -99,15 +126,17 @@ def refresh(force=False):
     try:
         text = M.get(CSV_URL, 90).decode("utf-8", "replace")
         ids = parse_instruments(text)
+        idx = parse_indices(text)
         if len(ids) < 500:                       # a truncated download must not replace a good map
             raise ValueError(f"only {len(ids)} NSE stocks in the file")
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with _LOCK:
             _D["ids"] = ids
+            _D["idx"] = idx
             _D["ts"] = time.time()
             _D["meta"] = {"count": len(ids), "fetched_at": now, "error": None}
             tmp = MAP_FILE.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"fetched_at": now, "fetched_ts": time.time(), "map": ids}, separators=(",", ":")))
+            tmp.write_text(json.dumps({"fetched_at": now, "fetched_ts": time.time(), "map": ids, "idx": idx}, separators=(",", ":")))
             tmp.replace(MAP_FILE)
     except Exception as e:
         with _LOCK:
@@ -136,6 +165,14 @@ def links(sym):
         return {"sym": sym, "found": False}
     return {"sym": sym, "found": True, "id": i, "stock": f"https://web.sahi.com/trade?instrument_id={i}",
             "options": f"https://web.sahi.com/options_seller?instrument_id={i}"}
+
+
+def id_map():
+    """{symbol: Sahi id} for every NSE stock, and the five indices under their usual names (NIFTY, BANKNIFTY, ...)."""
+    with _LOCK:
+        if _D["ids"] is None:
+            _load_cache()
+        return {**(_D["ids"] or {}), **(_D["idx"] or {})}
 
 
 # ───────────────────────── API key ─────────────────────────
@@ -197,15 +234,15 @@ def forget():
         _D["last"] = None
 
 
-def test():
-    """Ask Sahi for a Bearer token. It lasts until 06:00 IST and a key may mint 100 a day, so a live one is reused."""
-    cfg, _ = _config()
+_MINT = threading.Lock()
+
+
+def _mint(cfg=None):
+    """Ask Sahi for a Bearer token (valid until 06:00 IST; a key may mint 100 a day). Returns (ok, result-or-error text).
+    `cfg` ({keyId, secret}) checks keys that are not saved yet; otherwise the saved key is used."""
+    cfg = cfg or _config()[0]
     if not cfg:
-        return {"ok": False, "error": "No Sahi API key saved yet."}
-    t = _D["token"]
-    if t and t["exp"] - time.time() > 60:
-        _D["last"] = {"ok": True}
-        return {"ok": True, "expires_at": t["expires_at"], "scopes": t["scopes"], "reused": True}
+        return False, "No Sahi API key saved yet."
     req = urllib.request.Request(TOKEN_URL, data=json.dumps({"key_id": cfg["keyId"], "secret": cfg["secret"]}).encode(),
                                  headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}, method="POST")
     try:
@@ -219,9 +256,7 @@ def test():
             except ValueError:
                 body = {}
     except Exception as e:
-        err = f"Could not reach Sahi: {str(e)[:80]}"
-        _D["last"] = {"ok": False, "error": err}
-        return {"ok": False, "error": err}
+        return False, f"Could not reach Sahi: {str(e)[:80]}"
     if code != 200 or not body.get("access_token"):
         err = body.get("message") or f"Sahi answered HTTP {code}"
         if code == 401:
@@ -229,16 +264,45 @@ def test():
         elif code == 429:
             err = f"Sahi is rate-limiting this key ({body.get('message') or 'too many token requests'}). Try again later."
         elif code == 403:
-            err += ". A Regular key must be approved in the Sahi API Dashboard each trading day."
-        _D["last"] = {"ok": False, "error": err}
-        return {"ok": False, "error": err}
+            err = err.rstrip(".") + ". A Regular key must be approved in the Sahi API Dashboard each trading day."
+        return False, err
     try:
         exp = datetime.fromisoformat(str(body.get("expires_at", "")).replace("Z", "+00:00")).timestamp()
     except ValueError:
         exp = time.time() + 3600
-    _D["token"] = {"value": body["access_token"], "exp": exp, "expires_at": body.get("expires_at"), "scopes": str(body.get("scope") or "").split()}
-    _D["last"] = {"ok": True}
-    return {"ok": True, "expires_at": body.get("expires_at"), "scopes": _D["token"]["scopes"]}
+    return True, {"value": body["access_token"], "exp": exp, "expires_at": body.get("expires_at"), "scopes": str(body.get("scope") or "").split()}
+
+
+def ensure_token():
+    """A live token, minted if needed (one mint at a time, a live one reused). Raises ValueError with Sahi's reason."""
+    with _MINT:
+        t = _D["token"]
+        if t and t["exp"] - time.time() > 60:
+            _D["last"] = {"ok": True}
+            return t
+        ok, r = _mint()
+        if not ok:
+            _D["last"] = {"ok": False, "error": r}
+            raise ValueError(r)
+        _D["token"] = r
+        _D["last"] = {"ok": True}
+        return r
+
+
+def invalidate_token():
+    _D["token"] = None
+
+
+def test():
+    """The same, for the dialog's button: a result instead of an exception."""
+    if not _config()[0]:
+        return {"ok": False, "error": "No Sahi API key saved yet."}
+    had = _D["token"] and _D["token"]["exp"] - time.time() > 60
+    try:
+        t = ensure_token()
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "expires_at": t["expires_at"], "scopes": t["scopes"], **({"reused": True} if had else {})}
 
 
 def status():

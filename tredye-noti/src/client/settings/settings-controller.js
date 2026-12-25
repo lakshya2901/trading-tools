@@ -822,9 +822,9 @@
     const removeBtn = document.getElementById('sahiRemoveBtn');
     const details = document.getElementById('sahiKeyDetails');
 
-    try { sel.value = localStorage.getItem(BROKER_KEY) === 'sahi' ? 'sahi' : 'groww'; } catch { /* keep the default */ }
+    try { const v = localStorage.getItem(BROKER_KEY); sel.value = v === 'sahi' || v === 'angel' ? v : 'groww'; } catch { /* keep the default */ }
     sel.addEventListener('change', () => {
-      try { localStorage.setItem(BROKER_KEY, sel.value === 'sahi' ? 'sahi' : 'groww'); } catch { /* not remembered */ }
+      try { localStorage.setItem(BROKER_KEY, sel.value === 'sahi' || sel.value === 'angel' ? sel.value : 'groww'); } catch { /* not remembered */ }
     });
 
     const when = iso => {

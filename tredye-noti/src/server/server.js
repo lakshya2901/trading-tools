@@ -275,13 +275,19 @@ function createDashboardServer(appController) {
   );
 
   // Market Data Provider Switch & Zerodha Kite MCP Endpoints
-  app.post('/api/provider', (req, res) => {
-    const provider = req.body?.provider ?? req.body?.marketProvider ?? 'upstox';
-    // from the Settings page, only switch to a broker that is connected: switching to one that
-    // is not would cut off market data, and the choice is saved to .env for the next start
-    const out = appController.setMarketProvider(provider, { requireConnected: true });
-    res.status(out.ok === false ? 400 : 200).json(out);
-  });
+  app.post(
+    '/api/provider',
+    asyncHandler(async (req, res) => {
+      const provider = String(req.body?.provider ?? req.body?.marketProvider ?? 'upstox').toLowerCase();
+      // Angel One and Sahi sign in on demand, so do that first: "connected" is what decides whether the switch is allowed
+      const target = provider === 'sahi' ? appController.sahi : /^angel/.test(provider) ? appController.angel : null;
+      if (target) await target.ensureSession(true).catch(() => false); // a button press always asks again, with the real reason
+      // from the Settings page, only switch to a broker that is connected: switching to one that
+      // is not would cut off market data, and the choice is saved to .env for the next start
+      const out = appController.setMarketProvider(provider, { requireConnected: true });
+      res.status(out.ok === false ? 400 : 200).json(out);
+    })
+  );
 
   app.get('/api/zerodha/status', (_req, res) => {
     res.set('Cache-Control', 'no-store');

@@ -20,6 +20,7 @@ except ImportError:                        # an older install: run install.bat /
 
 from lab import brokers as B
 from sm import market as M
+from sx import sahi as SH               # the one saved Sahi key (also used by the ⚙ box and Trade Easy Flow)
 
 SETTINGS = M.DATA / "settings.json"
 OLD_SECRETS = M.DATA / "secrets.json"       # earlier versions kept the keys here; still read
@@ -52,16 +53,26 @@ def _read():
 def _keys(bid, d=None):
     a = (d if d is not None else _read()).get(bid)
     a = a if isinstance(a, dict) else {}
-    return {f["key"]: str(a.get(f["key"], "")).strip() for f in B.ALL[bid].fields}
+    k = {f["key"]: str(a.get(f["key"], "")).strip() for f in B.ALL[bid].fields}
+    if bid == "sahi":                      # Sahi's key is kept in one place, not in settings.json: here, or the copy in Trade Easy Flow
+        cfg = SH._config()[0]
+        if cfg:
+            k = {"key_id": cfg["keyId"], "secret": cfg["secret"]}
+    return k
 
 
 def saved(bid, d=None):
     return bid in B.ALL and all(_keys(bid, d).values())
 
 
+_FALLBACK = {"until": 0, "note": None}      # Sahi was refused (a Regular key needs approving each day): Angel One is used meanwhile
+
+
 def mode():
     d = _read()
     m = d.get("mode")
+    if m == "sahi" and _FALLBACK["until"] > time.time() and saved("angel", d):
+        return "angel"                                  # saved choice stays Sahi; it is tried again when the hour is up
     if m == "free" or m in B.ALL:
         return m
     return "angel" if saved("angel", d) else "free"
@@ -106,7 +117,7 @@ def _clean(msg, bid=None):
 def _day(b):
     """Daily brokers drop every login early in the morning (6 to 7 a.m.); the others are renewed each calendar day."""
     n = M.now_ist()
-    return str((n - dt.timedelta(hours=7)).date() if b.daily else n.date())
+    return str((n - dt.timedelta(hours=7)).date() if b.daily or getattr(b, "morning_reset", False) else n.date())
 
 
 def _session(bid):
@@ -148,7 +159,8 @@ def public_status():
     b = B.ALL.get(m)
     return {"mode": m, "name": b.name if b else None, "speed": b.speed if b else None, "daily": bool(b and b.daily), "has_keys": saved(m, d) if b else False,
             "saved": [i for i in B.ALL if saved(i, d)], "state": STATUS["state"], "error": STATUS["error"], "subscribed": STATUS["subscribed"],
-            "ticks": STATUS["ticks"], "since": STATUS["since"], "library": websocket is not None}
+            "ticks": STATUS["ticks"], "since": STATUS["since"], "library": websocket is not None,
+            "note": _FALLBACK["note"] if _FALLBACK["until"] > time.time() else None}
 
 
 def cards():
@@ -166,6 +178,12 @@ def set_mode(m):
         b = _broker(m)
         if not saved(m):
             raise ValueError(f"Save your {b.name} keys first.")
+    if m == "sahi":                       # a Sahi key may not be approved today: say so now, and keep the current source
+        try:
+            SH.ensure_token()
+        except ValueError as e:
+            raise ValueError(f"Sahi is not connected: {str(e).rstrip('.')}.")
+    _FALLBACK["until"] = 0
     with _SAVE:
         d = _read()
         d["mode"] = m
@@ -193,9 +211,12 @@ def save_keys(body):
             for v in keys.values():
                 msg = msg.replace(v, "•••") if len(v) >= 4 else msg
             raise ValueError(msg)
+    if bid == "sahi":                      # one copy of the Sahi key, shared with the ⚙ box; never in settings.json
+        SH.save_keys({"keyId": keys["key_id"], "secret": keys["secret"]})
     with _SAVE:
         d = _read()
-        d[bid] = keys
+        if bid != "sahi":
+            d[bid] = keys
         (d.get("sessions") or {}).pop(bid, None)
         d["mode"] = bid
         _write(d)
@@ -240,6 +261,8 @@ def forget_keys(bid=None):
     with _SAVE:
         d = _read()
         for i in ([bid] if bid in B.ALL else list(B.ALL)):
+            if i == "sahi":
+                SH.forget()                # the copy saved in Trade Easy Flow, if any, is that app's and stays
             d.pop(i, None)
             (d.get("sessions") or {}).pop(i, None)
             if d.get("mode") == i:
@@ -514,6 +537,10 @@ def run(symbols_fn, log=print):
                 log(f"live prices: {msg}")
                 _drop(bid)
                 wait = max(wait, 60)
+                if bid == "sahi" and saved("angel"):         # do not leave the page without live prices: Angel One for an hour
+                    _FALLBACK.update(until=time.time() + 3600, note=f"Sahi was refused ({msg}). Angel One is the source for now; Sahi is tried again in an hour.")
+                    log("live prices: Sahi refused, using Angel One for the next hour")
+                    wait = 1
         except Exception as e:
             if mode() == bid and not _WAKE.is_set():
                 msg = _clean(e, bid)

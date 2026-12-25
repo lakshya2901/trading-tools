@@ -850,17 +850,25 @@ function buildSahiUrl(s, optionChain) {
   const q = s.sh ? `instrument_id=${s.sh}` : `symbol=${encodeURIComponent(s.s)}`;
   return `https://web.sahi.com/${optionChain ? 'options_seller' : 'trade'}?${q}`;
 }
+// Angel One: its public pages are named after the company (angelone.in/stocks/<name>; the option chain is
+// /futures-and-options/<name>-option-chain). `ag` is the name the server found and checked for this stock.
+function buildAngelUrl(s, optionChain) {
+  const slug = s.ag || (String(s.n || s.s).toLowerCase().replace(/&/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').replace(/-(limited)$/, '-ltd'));
+  return optionChain ? `https://www.angelone.in/futures-and-options/${slug}-option-chain` : `https://www.angelone.in/stocks/${slug}`;
+}
 const OB_BROKER_KEY = 'ob_broker';
+const OB_BROKERS = { groww: 'Groww', sahi: 'Sahi', angel: 'Angel One' };
 function obBroker() {
-  try { return localStorage.getItem(OB_BROKER_KEY) === 'sahi' ? 'sahi' : 'groww'; } catch (e) { return 'groww'; }
+  try { const v = localStorage.getItem(OB_BROKER_KEY); return v in OB_BROKERS ? v : 'groww'; } catch (e) { return 'groww'; }
 }
 function obSetBroker(b) {
-  const v = b === 'sahi' ? 'sahi' : 'groww';
+  const v = b in OB_BROKERS ? b : 'groww';
   try { localStorage.setItem(OB_BROKER_KEY, v); } catch (e) { /* private mode: the choice just isn't remembered */ }
   return v;
 }
 function buildBrokerUrl(s, optionChain) {
-  return obBroker() === 'sahi' ? buildSahiUrl(s, optionChain) : buildGrowwUrl(s, optionChain);
+  const b = obBroker();
+  return b === 'sahi' ? buildSahiUrl(s, optionChain) : b === 'angel' ? buildAngelUrl(s, optionChain) : buildGrowwUrl(s, optionChain);
 }
 
 function flashCardAttr(cardEl, attr, durationMs = 1300) {
@@ -993,7 +1001,7 @@ function handleCopyResult(ok, sym, cardEl) {
       kind: 'copy',
       ico: '✓',
       msg: `Copied ${sym}`,
-      sub: `Paste in broker · ⌘+Click opens ${obBroker() === 'sahi' ? 'Sahi' : 'Groww'}`,
+      sub: `Paste in broker · ⌘+Click opens ${OB_BROKERS[obBroker()]}`,
     });
   } else {
     flashCardAttr(cardEl, 'data-copy-err', 1300);
@@ -1026,8 +1034,8 @@ async function copyStockCode(sym, cardEl) {
 
 function openBrokerTab(s, cardEl, optionChain) {
   if (!s || !s.s || s._anchor) return;
-  const sahi = obBroker() === 'sahi';
-  const name = sahi ? 'Sahi' : 'Groww';
+  const b = obBroker();
+  const name = OB_BROKERS[b];
   const url = buildBrokerUrl(s, optionChain);
   window.open(url, '_blank', 'noopener,noreferrer');
   flashCardAttr(cardEl, 'data-opened', 1400);
@@ -1035,7 +1043,7 @@ function openBrokerTab(s, cardEl, optionChain) {
     kind: 'open',
     ico: '↗',
     msg: `Opening ${s.s} in ${name}`,
-    sub: optionChain ? `${name} option chain` : `${name} ${sahi ? 'trade page' : 'stock page'} · ⌘+⇧+Click for the option chain`,
+    sub: optionChain ? `${name} option chain` : `${name} ${b === 'sahi' ? 'trade page' : 'stock page'} · ⌘+⇧+Click for the option chain`,
     durationMs: 2800,
   });
 }

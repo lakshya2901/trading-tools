@@ -31,6 +31,7 @@ from sx import volume as VO
 from sx import scorecard as SC
 from sx import groww as GW
 from sx import sahi as SH
+from sx import angelpage as AP
 from lab import live as LV
 from lab import swing_live as SW
 from lab import research as RS
@@ -611,6 +612,9 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json({"matches": VO.find(q.get("q", ""))})
             if u.path == "/api/rot/volume":
                 return self.send_json(VO.detail(q.get("sym", "").upper()))
+            if u.path == "/api/angelpage":
+                sym = q.get("sym", "").upper()
+                return self.send_json(AP.links(sym, (RO.R["uni"].get(sym) or {}).get("name"), GW._load().get(sym)))
             if u.path == "/api/sahi":
                 return self.send_json(SH.links(q.get("sym", "")))
             if u.path == "/api/sahi/status":

@@ -290,6 +290,36 @@ function obControlsMount() {
   const pills = [...bar.querySelectorAll(".obc-pill")];
   const syncBtn = bar.querySelector("#obSyncBtn");
 
+  /* where the live prices come from: Angel One or Sahi (the server switches its feed and remembers the choice) */
+  const dataBtns = [...bar.querySelectorAll(".obc-data-btn")];
+  const dataGroup = bar.querySelector("#obDataGroup");
+  const paintData = (prov, note) => {
+    dataBtns.forEach(b => { const on = b.dataset.src === prov; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    if (dataGroup) dataGroup.title = note || "Where the live prices come from";
+  };
+  const readData = () => fetch("/api/state", { cache: "no-store" }).then(r => r.json()).then(st => paintData(st.marketProvider, st.providerNote)).catch(() => {});
+  dataBtns.forEach(b => b.addEventListener("click", async () => {
+    const want = b.dataset.src;
+    if (b.classList.contains("on")) return;
+    dataBtns.forEach(x => { x.disabled = true; });
+    try {
+      const r = await fetch("/api/provider", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider: want }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.ok === false) {
+        showActionToast({ kind: "open", ico: "!", msg: `Could not switch to ${want === "sahi" ? "Sahi" : "Angel One"}`, sub: d.error || `HTTP ${r.status}`, durationMs: 6000 });
+      } else {
+        showActionToast({ kind: "open", ico: "↗", msg: `Live prices now come from ${want === "sahi" ? "Sahi" : "Angel One"}`, sub: "The next refresh uses the new source", durationMs: 3200 });
+      }
+    } catch (e) {
+      showActionToast({ kind: "open", ico: "!", msg: "Could not reach the server", sub: String(e.message || e), durationMs: 5000 });
+    } finally {
+      dataBtns.forEach(x => { x.disabled = false; });
+      readData();
+    }
+  }));
+  readData();
+  setInterval(readData, 20000);
+
   /* which broker ⌘+Click opens: Groww or Sahi (kept in this browser; the Settings page shows the same choice) */
   const brokerBtns = [...bar.querySelectorAll(".obc-broker-btn")];
   const paintBroker = () => {
@@ -301,7 +331,7 @@ function obControlsMount() {
     const now = obSetBroker(b.dataset.broker);
     paintBroker();
     if (now !== was) {
-      showActionToast({ kind: "open", ico: "↗", msg: `⌘+Click now opens ${now === "sahi" ? "Sahi" : "Groww"}`, sub: "Stock page · ⌘+⇧+Click for the option chain", durationMs: 2200 });
+      showActionToast({ kind: "open", ico: "↗", msg: `⌘+Click now opens ${OB_BROKERS[now]}`, sub: "Stock page · ⌘+⇧+Click for the option chain", durationMs: 2200 });
     }
   }));
   window.addEventListener("storage", e => { if (e.key === OB_BROKER_KEY) paintBroker(); });

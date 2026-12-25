@@ -54,6 +54,12 @@ html.dark #disc{background:#050505;border-bottom-color:rgba(255,255,255,.08);col
 #nav .brk button:hover{color:#e2e8f0;background:rgba(255,255,255,.06)}
 #nav .brk button.on[data-b="groww"]{background:rgba(16,185,129,.18);color:#6ee7b7;box-shadow:inset 0 0 0 1px rgba(16,185,129,.5)}
 #nav .brk button.on[data-b="sahi"]{background:rgba(124,140,255,.2);color:#c0c8ff;box-shadow:inset 0 0 0 1px rgba(124,140,255,.55)}
+#nav .brk button.on[data-b="angel"]{background:rgba(245,158,11,.18);color:#fcd34d;box-shadow:inset 0 0 0 1px rgba(245,158,11,.5)}
+#nav #dsrc button.on[data-m="angel"]{background:rgba(245,158,11,.18);color:#fcd34d;box-shadow:inset 0 0 0 1px rgba(245,158,11,.5)}
+#nav #dsrc button.on[data-m="sahi"]{background:rgba(124,140,255,.2);color:#c0c8ff;box-shadow:inset 0 0 0 1px rgba(124,140,255,.55)}
+#nav #dsrc button.on.bad{box-shadow:inset 0 0 0 1px rgba(248,113,113,.8)}
+#nav #dsrc button[disabled]{opacity:.55;cursor:progress}
+@media (max-width:1480px){#nav .brk i{display:none}}
 #nav .brk button.key{padding:4px 7px;font-size:12px}
 #nav .brk button.key.has::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;margin-left:4px;vertical-align:middle}
 #sahim{position:fixed;inset:0;z-index:92;display:none;align-items:flex-start;justify-content:center;padding-top:10vh;background:rgba(2,6,23,.55);backdrop-filter:blur(3px)}
@@ -221,7 +227,8 @@ html.dark #lpm{--bg:#0a0c10;--bg2:#11141b;--ln:rgba(255,255,255,.1);--tx:#e8ebf1
   <a href="#sectors" data-go="sector-host">Sector Map</a>
   <a href="#swing" data-go="lab-host">Swing Lab</a>
   <span class="sp"></span>
-  <span class="brk" id="brk" role="group" aria-label="Broker opened by Cmd+Click" title="Which broker ⌘+Click opens (⇧: option chain)"><i>OPEN IN</i><button type="button" data-b="groww" aria-pressed="false">Groww</button><button type="button" data-b="sahi" aria-pressed="false">Sahi</button><button type="button" class="key" id="sahikey" title="Sahi API key" aria-label="Sahi API key">⚙</button></span>
+  <span class="brk" id="dsrc" role="group" aria-label="Where the live prices come from" title="Where the live prices come from"><i>DATA</i><button type="button" data-m="angel" aria-pressed="false">Angel</button><button type="button" data-m="sahi" aria-pressed="false">Sahi</button></span>
+  <span class="brk" id="brk" role="group" aria-label="Broker opened by Cmd+Click" title="Which broker ⌘+Click opens (⇧: option chain)"><i>OPEN IN</i><button type="button" data-b="groww" aria-pressed="false">Groww</button><button type="button" data-b="sahi" aria-pressed="false">Sahi</button><button type="button" data-b="angel" aria-pressed="false" title="Angel One">Angel</button><button type="button" class="key" id="sahikey" title="Sahi API key" aria-label="Sahi API key">⚙</button></span>
   <button class="q" id="qbtn" type="button" title="Search any stock">⌕ Search a stock <kbd>⌘K</kbd></button>
   <span class="dot" id="ndot" title="Live prices"></span>
 </nav>
@@ -490,14 +497,55 @@ window.openSahi = async (sym, optionChain) => {
   if (w) { w.opener = null; w.location = url; } else window.open(url, "_blank", "noopener");
   toast(`Opening ${sym} ${optionChain ? "option chain " : ""}on Sahi`);
 };
+// Where the live prices come from: Angel One or Sahi (each needs its key saved once; the switch is here and nowhere else).
+(function datasource() {
+  const box = document.getElementById("dsrc"), btns = [...box.querySelectorAll("button[data-m]")];
+  const NAME = {angel: "Angel One", sahi: "Sahi"};
+  let S = null;
+  const draw = st => {
+    S = st; if (!st) return;
+    btns.forEach(b => {
+      const on = st.mode === b.dataset.m, saved = (st.saved || []).includes(b.dataset.m);
+      b.classList.toggle("on", on); b.classList.toggle("bad", on && st.state === "error"); b.setAttribute("aria-pressed", String(on));
+      b.title = on ? `${NAME[b.dataset.m]}: ${st.state === "live" ? "live prices" : st.state === "error" ? (st.error || "not connected") : st.state}` : saved ? `Switch live prices to ${NAME[b.dataset.m]}` : `Save your ${NAME[b.dataset.m]} keys to use it`;
+    });
+  };
+  const read = async () => { try { draw(await (await fetch("/api/rt/status", {cache: "no-store"})).json()); } catch (e) {} };
+  box.addEventListener("click", async e => {
+    const b = e.target.closest("button[data-m]"); if (!b || b.classList.contains("on")) return;
+    const m = b.dataset.m;
+    if (S && !(S.saved || []).includes(m)) {                     // no keys yet: open the place to save them
+      if (m === "sahi") return document.getElementById("sahikey").click();
+      return document.getElementById("ch-api").click();
+    }
+    btns.forEach(x => { x.disabled = true; });
+    try {
+      const r = await fetch("/api/rt/mode", {method: "POST", headers: {"Content-Type": "application/json", "X-Requested-With": "marketlab"}, body: JSON.stringify({mode: m})});
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.ok === false) toast(d.error || `Could not switch to ${NAME[m]}.`); else { toast(`Live prices: switching to ${NAME[m]}…`); draw(d); }
+    } catch (x) { toast("Could not reach the Trade Easy server."); }
+    finally { btns.forEach(x => { x.disabled = false; }); setTimeout(read, 2500); }
+  });
+  read(); setInterval(read, 8000);
+})();
+// Angel One: its public pages are named after the company (angelone.in/stocks/<name>); the server finds the name and checks the page.
+window.openAngel = async (sym, optionChain) => {
+  const w = window.open("about:blank", "_blank");
+  try {
+    const d = await (await fetch(`/api/angelpage?sym=${encodeURIComponent(sym)}`)).json();
+    if (!d.found) { if (w) w.close(); toast(`${sym} was not found on Angel One.`); return; }
+    if (w) { w.opener = null; w.location = optionChain ? d.options : d.stock; } else window.open(optionChain ? d.options : d.stock, "_blank", "noopener");
+    toast(`Opening ${sym} ${optionChain ? "option chain " : ""}on Angel One`);
+  } catch (e) { if (w) w.close(); toast("Could not reach the Trade Easy server. Try again."); }
+};
 // Which broker ⌘+Click and ⌘K open: kept in this browser, switched by the Groww | Sahi buttons in the top bar.
 (function broker() {
   const KEY = "te_broker", box = document.getElementById("brk");
-  const get = () => { try { return localStorage.getItem(KEY) === "sahi" ? "sahi" : "groww"; } catch (e) { return "groww"; } };
+  const NAME = {groww: "Groww", sahi: "Sahi", angel: "Angel One"}, ACCENT = {groww: "#10b981", sahi: "#7c8cff", angel: "#f59e0b"};
+  const get = () => { try { const v = localStorage.getItem(KEY); return v in NAME ? v : "groww"; } catch (e) { return "groww"; } };
   const paint = () => box.querySelectorAll("button[data-b]").forEach(b => { const on = b.dataset.b === get(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   window.teBroker = get;
   // The buttons in the parts that say "Groww ↗" carry data-brk="{b} ↗" (and data-brk-title); they show, and open, the chosen broker.
-  const NAME = {groww: "Groww", sahi: "Sahi"}, ACCENT = {groww: "#10b981", sahi: "#7c8cff"};
   const relabel = root => root.querySelectorAll("[data-brk]").forEach(el => {
     const b = get(), n = NAME[b];
     if (el.dataset.brkNow === b) return;                         // already showing this broker (also stops the observer re-firing)
@@ -511,14 +559,14 @@ window.openSahi = async (sym, optionChain) => {
   });
   window.teWatch = root => { relabel(root); new MutationObserver(() => relabel(root)).observe(root, {childList: true, subtree: true}); };
   (window.__teRoots || []).forEach(window.teWatch);
-  window.openBroker = (sym, chain) => get() === "sahi" ? window.openSahi(sym, chain) : window.openGroww(sym, chain);
+  window.openBroker = (sym, chain) => get() === "sahi" ? window.openSahi(sym, chain) : get() === "angel" ? window.openAngel(sym, chain) : window.openGroww(sym, chain);
   box.addEventListener("click", e => {
     const b = e.target.closest("button[data-b]"); if (!b) return;
     const was = get(); try { localStorage.setItem(KEY, b.dataset.b); } catch (x) {}
     paint();
     (window.__teRoots || []).forEach(r => r.querySelectorAll("[data-brk]").forEach(el => delete el.dataset.brkNow));   // force a relabel
     (window.__teRoots || []).forEach(relabel);
-    if (get() !== was) toast(`⌘+Click now opens ${get() === "sahi" ? "Sahi" : "Groww"} (⇧ for the option chain)`);
+    if (get() !== was) toast(`⌘+Click now opens ${NAME[get()]} (⇧ for the option chain)`);
   });
   paint();
 
