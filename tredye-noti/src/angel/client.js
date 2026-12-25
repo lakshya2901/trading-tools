@@ -116,6 +116,7 @@ class AngelClient {
     this.instrumentBySymbol = new Map();
     this.symbolByInstrumentKey = new Map();
     this.futuresBySymbol = new Map();
+    this.optionsBySymbol = new Map(); // underlying -> stock options of its next two expiries { token, tradingSymbol, expiry, strike, type, lot }
     this.futureSymByKey = new Map();
     this.futureTicks = new Map();
     this.instrumentsLoadedAt = 0;
@@ -340,6 +341,7 @@ class AngelClient {
         this.symbolByInstrumentKey.set(String(item.instrumentToken), item.sym);
       }
       this.futuresBySymbol = new Map(Object.entries(raw.futures || {}).filter(([k]) => !TEST_UNDERLYING.test(k)));
+      this.optionsBySymbol = new Map(Object.entries(raw.options || {}));
       this.instrumentsLoadedAt = Number(raw.loadedAt || 0);
       return this.instrumentBySymbol.size > 0;
     } catch {
@@ -352,7 +354,7 @@ class AngelClient {
       fs.mkdirSync(path.dirname(this.instrumentsFile), { recursive: true });
       fs.writeFileSync(
         this.instrumentsFile,
-        JSON.stringify({ version: 1, loadedAt: this.instrumentsLoadedAt, entries: [...this.instrumentBySymbol.values()], futures: Object.fromEntries(this.futuresBySymbol) })
+        JSON.stringify({ version: 1, loadedAt: this.instrumentsLoadedAt, entries: [...this.instrumentBySymbol.values()], futures: Object.fromEntries(this.futuresBySymbol), options: Object.fromEntries(this.optionsBySymbol) })
       );
     } catch {
       // the map stays in memory
@@ -361,13 +363,14 @@ class AngelClient {
 
   /** The instrument list is public and large (about 40 MB), so it is read once a day and only what is needed is kept. */
   async ensureInstruments(force = false) {
-    if (!force && this.instrumentBySymbol.size > 100 && Date.now() - this.instrumentsLoadedAt < 18 * 3600 * 1000) return;
+    if (!force && this.instrumentBySymbol.size > 100 && this.optionsBySymbol.size > 50 && Date.now() - this.instrumentsLoadedAt < 18 * 3600 * 1000) return;
     try {
       const res = await this.fetchImpl(MASTER_URL, { signal: AbortSignal.timeout(120000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const rows = await res.json();
       const eq = new Map();
       const futs = new Map();
+      const opts = new Map();
       for (const r of rows) {
         if (r.exch_seg === 'NSE' && /-EQ$/.test(r.symbol || '')) {
           const sym = r.symbol.replace(/-EQ$/, '').toUpperCase();
@@ -379,10 +382,26 @@ class AngelClient {
           const list = futs.get(under) || [];
           list.push({ key: `NFO:${r.symbol}`, tradingSymbol: String(r.symbol).toUpperCase(), instrumentToken: String(r.token), expiry, lot: Number(r.lotsize || 1) });
           futs.set(under, list);
+        } else if (r.exch_seg === 'NFO' && r.instrumenttype === 'OPTSTK') {
+          const under = String(r.name || '').toUpperCase().trim();
+          const expiry = parseAngelExpiry(r.expiry);
+          const sym = String(r.symbol || '').toUpperCase();
+          const type = sym.endsWith('CE') ? 'CE' : sym.endsWith('PE') ? 'PE' : '';
+          const strike = Number(r.strike) / 100;
+          if (!under || !expiry || !type || !(strike > 0) || expiry < Date.now() || TEST_UNDERLYING.test(under)) continue;
+          const list = opts.get(under) || [];
+          list.push({ token: String(r.token), tradingSymbol: sym, expiry, strike, type, lot: Number(r.lotsize || 1) });
+          opts.set(under, list);
         }
       }
       if (eq.size < 500) throw new Error('the instrument list had too few NSE stocks');
       for (const list of futs.values()) list.sort((a, b) => a.expiry - b.expiry);
+      // options: only the next two expiries are kept (the third month barely trades), strikes in order
+      for (const [under, list] of opts) {
+        const exps = [...new Set(list.map(o => o.expiry))].sort((a, b) => a - b).slice(0, 2);
+        opts.set(under, list.filter(o => exps.includes(o.expiry)).sort((a, b) => a.expiry - b.expiry || a.strike - b.strike || (a.type < b.type ? -1 : 1)));
+      }
+      this.optionsBySymbol = opts;
       this.instrumentBySymbol = eq;
       this.symbolByInstrumentKey.clear();
       for (const e of eq.values()) {
@@ -427,18 +446,20 @@ class AngelClient {
     const contracts = this.activeFutures(symbol, nowMs);
     if (!contracts.length) return null;
     let oi = 0;
+    let prevOi = 0;
     let seen = 0;
     let ts = 0;
     for (const f of contracts) {
       const t = this.futureTicks.get(f.key);
       if (!t || !(t.oi >= 0)) continue;
       oi += t.oi;
+      prevOi = prevOi !== null && t.prevOi > 0 ? prevOi + t.prevOi : null;
       seen++;
       ts = Math.max(ts, t.ts || 0);
     }
     if (seen !== contracts.length) return null;
     const near = this.futureTicks.get(contracts[0].key);
-    return { oi, ts, contracts, nearLtp: near?.ltp || null, nearPrev: near?.cp || null };
+    return { oi, prevOi: prevOi > 0 ? prevOi : null, ts, contracts, nearLtp: near?.ltp || null, nearPrev: near?.cp || null };
   }
 
   // ------------------------------------------------------------------------------------------------- quotes
@@ -648,6 +669,137 @@ class AngelClient {
     return out;
   }
 
+  // --------------------------------------------------------------------------------------------- option chain
+  /** Each option's open interest as last seen per session day, so today's OI can be set against yesterday's close. */
+  _optionOiStore() {
+    if (this._optOi) return this._optOi;
+    this._optOiFile = path.join(path.dirname(this.instrumentsFile), `${this.provider}-option-oi.json`);
+    try {
+      this._optOi = JSON.parse(fs.readFileSync(this._optOiFile, 'utf8'));
+    } catch {
+      this._optOi = { days: {} };
+    }
+    return this._optOi;
+  }
+
+  _saveOptionOi() {
+    const st = this._optionOiStore();
+    const days = Object.keys(st.days).sort();
+    for (const d of days.slice(0, Math.max(0, days.length - 4))) delete st.days[d]; // the last four sessions are plenty
+    try {
+      fs.writeFileSync(`${this._optOiFile}.tmp`, JSON.stringify(st));
+      fs.renameSync(`${this._optOiFile}.tmp`, this._optOiFile);
+    } catch {
+      // kept in memory
+    }
+  }
+
+  _prevOi(token, day) {
+    const st = this._optionOiStore();
+    const prior = Object.keys(st.days).filter(d => d < day).sort();
+    for (let i = prior.length - 1; i >= 0; i--) {
+      const v = st.days[prior[i]][token];
+      if (Number.isFinite(v)) return v;
+    }
+    return null;
+  }
+
+  /**
+   * Yesterday's closing OI for option contracts not seen on an earlier day, from Angel's daily OI history (one request each, at
+   * the candle pace). At most `max` per call, so a first day fills in over a few rounds instead of holding the queue.
+   */
+  async _fillPrevOi(tokens, day, max = 16) {
+    const st = this._optionOiStore();
+    const need = tokens.filter(t => this._prevOi(t, day) === null).slice(0, max);
+    if (!need.length) return 0;
+    const from = istDateStr(Date.parse(`${day}T12:00:00+05:30`) - 10 * 86400000);
+    let n = 0;
+    for (const token of need) {
+      if ((this.pauses.candle || 0) > Date.now()) break;
+      try {
+        const rows = await this._call(
+          '/rest/secure/angelbroking/historical/v1/getOIData',
+          { exchange: 'NFO', symboltoken: String(token), interval: 'ONE_DAY', fromdate: `${from} 09:00`, todate: `${day} 15:30` },
+          'candle',
+          this.candleGapMs
+        );
+        let best = null;
+        for (const r of Array.isArray(rows) ? rows : []) {
+          const t = Array.isArray(r) ? r[0] : r.time || r.timestamp;
+          const oi = Number(Array.isArray(r) ? r[1] : r.oi ?? r.openInterest);
+          const d = t ? istDateStr(Date.parse(t)) : '';
+          if (d && d < day && oi >= 0 && (!best || d > best.d)) best = { d, oi };
+        }
+        if (best) {
+          (st.days[best.d] = st.days[best.d] || {})[token] = best.oi;
+          n++;
+        }
+      } catch (err) {
+        if (err.status === 429 || err.status === 401) break;
+      }
+    }
+    if (n) this._saveOptionOi();
+    return n;
+  }
+
+  /**
+   * The option chain of a stock around `ltp`: the expiry with at least `minDte` days to go, `width` strikes either side of the
+   * money, calls and puts, with quotes (price, bid / ask, OI, volume) and yesterday's OI where known.
+   */
+  async fetchOptionChain(symbol, { ltp, nowMs = Date.now(), minDte = 5, width = 7 } = {}) {
+    if (!(await this.ensureSession())) return null;
+    await this.ensureInstruments();
+    const sym = String(symbol || '').toUpperCase();
+    const list = this.optionsBySymbol.get(sym) || [];
+    if (!list.length || !(ltp > 0)) return null;
+    const exps = [...new Set(list.map(o => o.expiry))].sort((a, b) => a - b);
+    const expiry = exps.find(e => e - nowMs >= minDte * 86400000) || exps[exps.length - 1];
+    const legs = list.filter(o => o.expiry === expiry);
+    const strikes = [...new Set(legs.map(o => o.strike))].sort((a, b) => a - b);
+    if (!strikes.length) return null;
+    const ai = strikes.reduce((b, k, i) => (Math.abs(k - ltp) < Math.abs(strikes[b] - ltp) ? i : b), 0);
+    const keep = new Set(strikes.slice(Math.max(0, ai - width), ai + width + 1));
+    const use = legs.filter(o => keep.has(o.strike));
+    const raw = await this._quoteRaw('NFO', use.map(o => o.token));
+    const byTok = new Map(raw.map(r => [String(r.symbolToken), r]));
+    let day = '';
+    for (const r of raw) {
+      const t = parseAngelTime(r.exchTradeTime) || parseAngelTime(r.exchFeedTime);
+      const d = t ? istDateStr(t) : '';
+      if (d > day) day = d;
+    }
+    day = day || istDateStr(nowMs);
+    // today's OI, kept for tomorrow; yesterday's, from the store or Angel's history for the contracts near the money
+    const st = this._optionOiStore();
+    const rec = (st.days[day] = st.days[day] || {});
+    for (const r of raw) if (Number(r.opnInterest) >= 0) rec[String(r.symbolToken)] = Number(r.opnInterest);
+    const nearToks = use.filter(o => Math.abs(strikes.indexOf(o.strike) - ai) <= 3).map(o => o.token);
+    await this._fillPrevOi(nearToks, day).catch(() => 0);
+    this._saveOptionOi();
+    const leg = o => {
+      const q = o && byTok.get(o.token);
+      if (!q || !(Number(q.ltp) > 0)) return null;
+      return {
+        sym: o.tradingSymbol,
+        token: o.token,
+        ltp: Number(q.ltp),
+        bid: Number(q.depth?.buy?.[0]?.price) || null,
+        ask: Number(q.depth?.sell?.[0]?.price) || null,
+        oi: Number(q.opnInterest || 0),
+        prevOi: this._prevOi(o.token, day),
+        vol: Number(q.tradeVolume || 0),
+        iv: null,
+        delta: null,
+      };
+    };
+    const rows = [...keep].sort((a, b) => a - b).map(k => ({
+      strike: k,
+      ce: leg(use.find(o => o.strike === k && o.type === 'CE')),
+      pe: leg(use.find(o => o.strike === k && o.type === 'PE')),
+    }));
+    return { source: this.provider, expiry: istDateStr(expiry), expiryMs: expiry, lot: use[0]?.lot || null, asof: Date.now(), day, strikes: rows };
+  }
+
   // ---------------------------------------------------------------------------------------------- live feed
   async _pollStreamOnce() {
     if (!this._streamActive || this._streamInFlight || !this.wsWantedSymbols.length) return;
@@ -722,7 +874,8 @@ class AngelClient {
         const meta = tokenToKey.get(String(r.symbolToken));
         const oi = Number(r.opnInterest);
         if (!meta || !(oi > 0)) continue;
-        this.futureTicks.set(meta.key, { sym: meta.sym, oi, ltp: Number(r.ltp) || null, cp: Number(r.close) || null, ts: parseAngelTime(r.exchFeedTime) || Date.now() });
+        const prevOi = Number(r.prevOpnInterest); // Sahi sends yesterday's OI with every quote; Angel does not
+        this.futureTicks.set(meta.key, { sym: meta.sym, oi, prevOi: prevOi > 0 ? prevOi : null, ltp: Number(r.ltp) || null, cp: Number(r.close) || null, ts: parseAngelTime(r.exchFeedTime) || Date.now() });
         n++;
       }
     } catch {

@@ -11,6 +11,9 @@ const { UpstoxClient, normalizeBearerToken, decodeJwtClaims } = require('../upst
 const { ZerodhaMcpClient } = require('../zerodha/mcp-client');
 const { AngelClient } = require('../angel/client');
 const { SahiClient } = require('../sahi/client');
+// which option to buy for a listed stock, and today's volume profile behind one of its checks
+const { pickOption } = require('../engine/option-pick');
+const { volumeProfile } = require('../engine/volume-profile');
 const { scoreAndRankUniverse, trailingRangePct } = require('../engine/flow');
 const { locateActionableOB } = require('../engine/orderblocks');
 const { compactIntradayPath } = require('../engine/intraday-path');
@@ -145,6 +148,9 @@ class TredyeFlowService {
     // today's real candles per stock, from live Upstox ticks + a once-a-day intraday backfill,
     // saved beside the database so a restart does not re-fetch the day
     this.livePaths = new LivePathTracker({ intervalMin: 1 }); // 1-minute tape; 3- and 5-minute views derive from it
+    this.optionChains = new Map(); // sym -> { chain, at, err }: the option chain behind each listed stock's option pick
+    this.optTop = []; // the stocks the chain lists (top 20 a side, bull / bear interleaved): their chains are kept fresh
+    this.vpCache = new Map();
     this.seedingLivePaths = false;
     this.seedRetryAt = 0;
     this.livePathsDir = path.join(options.dbPath ? path.dirname(options.dbPath) : path.join(process.cwd(), 'data'), 'live-candles');
@@ -530,6 +536,7 @@ class TredyeFlowService {
       if (i < topBullSyms.length) chartSymbols.push(topBullSyms[i]);
       if (i < topBearSyms.length) chartSymbols.push(topBearSyms[i]);
     }
+    if (normSector === 'ALL') this.optTop = chartSymbols.slice();
     // Chart candles (5-minute) come from the same live 1-minute tape as the funnel lanes, so a
     // stock's chart and its lane are the same data. Only stocks the tape has not backfilled yet
     // fall back to a per-snapshot broker request (interleaved bull/bear so neither side starves).
@@ -621,6 +628,11 @@ class TredyeFlowService {
         la: tradeAgeSec(c.lastTradeAt, Date.now(), marketOpenNow),
       };
 
+      // today's volume profile (POC, value area, POC drift over the last hour), from the 1-minute tape
+      const vp = this.volumeProfileOf(c.symbol, ltp);
+      // (named `prof`: the page keeps its own drawn profile on each stock as `vp`)
+      if (vp) item.prof = { poc: vp.poc, vah: vp.vah, val: vp.val, pos: vp.pos, sh: vp.pocShiftPct };
+
       if (isTop && candleMap.has(c.symbol)) {
         const quoteDate = this.state.stocksBySymbol.get(c.symbol)?.quoteDate || '';
         const realX = buildOrderBlockRealData(candleMap.get(c.symbol), {
@@ -635,6 +647,28 @@ class TredyeFlowService {
           // the live feed has classified volume for this symbol today
           const ag = this.getBrokerClient()?.aggressor?.profile?.(c.symbol, { bins: 48 });
           if (ag) item.x.a = ag;
+          // the option to buy, priced at this stock's own stop and first target
+          const oc = this.optionChains.get(c.symbol);
+          if (oc?.chain && oc.chain.day === sessionDay(nowMs)) {
+            try {
+              const op = pickOption(
+                {
+                  isBull,
+                  ltp,
+                  stop: realX.sl,
+                  target: realX.t?.[0],
+                  setupScore: item.setupScore,
+                  buildup: Number.isFinite(Number(c.futOi)) && c.futOi !== null ? c.buildup || null : null,
+                  vp,
+                },
+                oc.chain,
+                nowMs
+              );
+              if (op) item.op = op;
+            } catch {
+              // a chain the pick cannot read leaves the stock without an option line
+            }
+          }
         }
       }
 
@@ -1322,6 +1356,80 @@ class TredyeFlowService {
     }
   }
 
+  volumeProfileOf(sym, ltp) {
+    const now = Date.now();
+    const candles = this.livePaths.candles(sym, now, 1);
+    if (candles.length < 30) return null;
+    const last = candles[candles.length - 1];
+    const key = `${candles.length}:${last[4]}:${last[5]}`;
+    const hit = this.vpCache.get(sym);
+    if (hit && hit.key === key) return { ...hit.vp, ltp, pos: ltp > hit.vp.vah ? 'ABOVE_VALUE' : ltp < hit.vp.val ? 'BELOW_VALUE' : ltp >= hit.vp.poc ? 'UPPER_VALUE' : 'LOWER_VALUE' };
+    const vp = volumeProfile(candles, { ltp });
+    if (vp) this.vpCache.set(sym, { key, vp });
+    return vp;
+  }
+
+  /** Where option chains come from: Sahi when its key is connected (one request a chain, with yesterday's OI); else Angel One. */
+  optionClient() {
+    if (this.sahi.isConnected()) return this.sahi;
+    if (this.angel.isConnected()) return this.angel;
+    return null;
+  }
+
+  /**
+   * Keeps the option chain of every listed stock fresh, one stock at a time, stalest first: about every 45 s from Sahi or
+   * 2 minutes from Angel One while NSE trades (Angel's quote limit is shared with the live prices), every 30 minutes otherwise.
+   */
+  startOptionLoop() {
+    clearInterval(this.optTimer);
+    this.optTimer = setInterval(() => this.optionStep().catch(() => {}), 3000);
+    if (this.optTimer.unref) this.optTimer.unref();
+  }
+
+  async optionStep() {
+    const why = r => { this._optWhy = r; };
+    if (this._optBusy || this.dryRun || this.demoMode) return why(this._optBusy ? 'busy' : 'dry run / demo');
+    const client = this.optionClient();
+    if (!client || !this.optTop.length) return why(!client ? 'no connected broker for option chains' : 'no listed stocks yet');
+    const open = Boolean(getMarketStatus().open);
+    const ageMax = open ? (client === this.sahi ? 45000 : 120000) : 30 * 60000;
+    const now = Date.now();
+    let pick = null;
+    let oldest = Infinity;
+    for (const sym of this.optTop) {
+      const at = this.optionChains.get(sym)?.at || 0;
+      if (now - at >= ageMax && at < oldest) {
+        oldest = at;
+        pick = sym;
+      }
+    }
+    if (!pick) return why('all chains fresh');
+    const ltp = Number(this.state.stocksBySymbol.get(pick)?.ltp || 0);
+    if (!(ltp > 0)) {
+      this.optionChains.set(pick, { chain: this.optionChains.get(pick)?.chain || null, at: Date.now(), err: 'no price for the stock yet' });
+      return why(`no price for ${pick}`);
+    }
+    // with Angel One, at most one option request every 3 s, so the live prices keep their pace
+    if (client === this.angel && now - (this._optLastAt || 0) < 3000) return;
+    this._optBusy = true;
+    this._optLastAt = now;
+    try {
+      const chain = await client.fetchOptionChain(pick, { ltp, nowMs: now });
+      this.optionChains.set(pick, { chain: chain || this.optionChains.get(pick)?.chain || null, at: Date.now(), err: chain ? null : 'no chain' });
+    } catch (err) {
+      this.optionChains.set(pick, { chain: this.optionChains.get(pick)?.chain || null, at: Date.now(), err: err.message });
+    } finally {
+      this._optBusy = false;
+    }
+  }
+
+  /** The option pick for one stock with its full chain (for the detail view and for checking). */
+  optionDetail(sym) {
+    const s = String(sym || '').toUpperCase();
+    const oc = this.optionChains.get(s);
+    return { symbol: s, source: oc?.chain?.source || null, refreshedAt: oc?.at || null, error: oc?.err || null, listed: this.optTop.includes(s), loop: this._optWhy || null, loopRunning: Boolean(this.optTimer), chain: oc?.chain || null };
+  }
+
   applyTapeFlow(stocks) {
     const asof = this.state.orderflowMeta?.asof ? this.state.orderflowMeta.asof * 1000 : 0;
     const now = Date.now();
@@ -1725,6 +1833,7 @@ class TredyeFlowService {
         console.log(`⚠️  Sahi: ${err.message}`);
       }
     }
+    this.startOptionLoop(); // its own pace and guards: it does not wait for the first (slow, backfilling) poll round
     await this.runPollCycle();
     this.startPollLoop();
   }
@@ -1737,6 +1846,8 @@ class TredyeFlowService {
   stop() {
     clearInterval(this.pollTimer);
     this.pollTimer = null;
+    clearInterval(this.optTimer);
+    this.optTimer = null;
     try {
       this.upstox.stopWebSocket();
     } catch {}

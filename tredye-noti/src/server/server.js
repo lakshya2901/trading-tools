@@ -124,6 +124,12 @@ function createDashboardServer(appController) {
     })
   );
 
+  // The option pick's chain for one stock (the dashboard row carries the pick itself as `op`)
+  app.get('/api/options/:symbol', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(appController.optionDetail(decodeURIComponent(req.params.symbol)));
+  });
+
   // Stock detail (candles + OBs + depth + profile)
   app.get(
     '/api/stock/:symbol',

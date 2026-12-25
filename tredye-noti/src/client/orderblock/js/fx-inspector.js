@@ -672,6 +672,10 @@ function inspectorHTML(s) {
   if (stale && !flowLive) rows += `<div class="row src"><span>Order-flow feed last updated ${stale} · grey values are from then</span></div>`;
   if (s.f && (typeof s.f.bp === 'number' || typeof s.f.imb === 'number')) rows += `<div class="row"><span class="k">buy</span><span>${typeof s.f.bp === 'number' ? s.f.bp.toFixed(0) + '%' : '—'}${typeof s.f.imb === 'number' ? ` · book ${sgnStr(s.f.imb)}${Math.abs(s.f.imb).toFixed(0)}` : ''}</span></div>`;
   if (two) rows += `<div class="row"><span class="k">VWAP</span><span>${inr(s.vwapEnd)}</span></div>`;
+  if (s.prof) {
+    const where = { ABOVE_VALUE: 'above value', UPPER_VALUE: 'upper value', LOWER_VALUE: 'lower value', BELOW_VALUE: 'below value' }[s.prof.pos] || '';
+    rows += `<div class="row prof"><span class="k">profile</span><span>POC ${inr(s.prof.poc)} · VA ${inr(s.prof.val)}–${inr(s.prof.vah)} · ${where}${typeof s.prof.sh === 'number' ? ` · POC ${s.prof.sh > 0 ? '▲' : s.prof.sh < 0 ? '▼' : '='}${Math.abs(s.prof.sh)}%/1h` : ''}</span></div>`;
+  }
   // order-block levels are real only for stocks with real candles from the server (the top 20 a
   // side); for the rest the page would have to invent them, so it says so instead
   if (L && !s.event && !s.x) {
@@ -692,6 +696,18 @@ function inspectorHTML(s) {
     rows += `<div class="row"><span class="k">gate</span><span style="color:var(--ink-3)">below cut · no signal</span></div>`;
   } else rows += `<div class="row"><span class="k">status</span><span style="color:var(--amber)">EVENT RISK · NO TRADE</span></div>`;
   rows += '</div>';
+  if (s.op && !s.event) {
+    const o = s.op, [cls, , word] = obOptV(o.v);
+    const col = cls === 'go' ? 'var(--bull, #19E58C)' : cls === 'wt' ? 'var(--amber)' : 'var(--ink-3)';
+    rows += `<div class="opt-plan"><div class="row"><span class="k">option</span><span><b>${s.s} ${o.strike} ${o.type}</b> ${obOptExp(o.exp)} (${o.dte}d) · <b style="color:${col}">${word} ${o.n}/${o.k}</b></span></div>`;
+    rows += `<div class="row"><span class="k">buy</span><span>₹${o.prem}${o.bid ? ` (bid ${o.bid} / ask ${o.ask}, spread ${o.spr}%)` : ''}${o.lot ? ` · lot ${o.lot} = ₹${(o.cost || 0).toLocaleString('en-IN')}` : ''}</span></div>`;
+    rows += `<div class="row"><span class="k">exit</span><span><span style="color:var(--amber)">stop ₹${o.sp ?? '—'}</span> · <span style="color:rgb(${SCHI[s.side]})">target ₹${o.tp ?? '—'}</span>${o.win !== null ? ` · ₹${o.win.toLocaleString('en-IN')} / ₹${o.loss.toLocaleString('en-IN')} a lot` : ''}</span></div>`;
+    rows += `<div class="row"><span class="k">greeks</span><span>Δ ${o.delta ?? '—'} · IV ${o.iv ?? '—'}%${o.theta !== null ? ` · decay ₹${Math.abs(o.theta).toLocaleString('en-IN')}/day a lot` : ''} · OI ${o.oiChgPct !== null ? `${o.oiChgPct > 0 ? '+' : ''}${o.oiChgPct}%` : '—'}</span></div>`;
+    rows += `<div class="row"><span class="k">chain</span><span>PCR ${o.ch.pcr ?? '—'} · call wall ${o.ch.callWall ?? '—'} · put wall ${o.ch.putWall ?? '—'}</span></div>`;
+    rows += o.chk.map(c => `<div class="row chk ${c[2] === true ? 'ok' : c[2] === false ? 'no' : 'na'}"><span class="k">${c[2] === true ? '✓' : c[2] === false ? '✕' : '–'}</span><span><b>${c[1]}</b> · ${c[3]}</span></div>`).join('');
+    rows += `<div class="row src"><span>Option data: ${o.src === 'sahi' ? 'Sahi' : 'Angel One'}${o.asof ? `, ${new Date(o.asof + 5.5 * 3600e3).toISOString().slice(11, 16)} IST` : ''} · a checklist, not advice</span></div>`;
+    rows += `<div class="row src warn"><span>${obOptTested()}</span></div></div>`;
+  }
   rows += `<div class="row src"><span>${s.pctReal ? 'Path: real 3-min candles' : 'Path: modelled (no candles yet)'}</span></div>`;
   return `<div class="h"><div class="mg" style="background:linear-gradient(135deg,${s.event ? '#6b4a10' : sideCol(s.side, 'Deep')},#0A0F17)">${monogram(s)}</div><div><div class="t">${s.s}</div><div class="n">${s.n} · ${s.sec}</div></div></div>${rows}`;
 }

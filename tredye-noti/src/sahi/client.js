@@ -68,6 +68,7 @@ function toAngelRaw(id, q) {
     tradeVolume: Number(q.volume_today || 0),
     avgPrice: rupees(q.average_price),
     opnInterest: Number(q.open_interest || 0),
+    prevOpnInterest: q.prev_open_interest === null || q.prev_open_interest === undefined ? null : Number(q.prev_open_interest),
     totBuyQuant: Number(q.total_buy_qty || 0),
     totSellQuant: Number(q.total_sell_qty || 0),
     depth: { buy: (q.best_buys || []).map(level), sell: (q.best_sells || []).map(level) },
@@ -326,6 +327,54 @@ class SahiClient extends AngelClient {
     const candles = await this._candles(fut ? 'NFO' : 'NSE', id, 'ONE_DAY', `${from} 09:00`, `${to} 15:30`, { oi: fut });
     if (candles) for (const c of candles) c.day = istDateStr(c.ts);
     return candles;
+  }
+
+  // --------------------------------------------------------------------------------------------- option chain
+  /** Sahi's whole chain for a stock and expiry in one request: price, bid / ask, OI and yesterday's OI, volume, IV, Greeks. */
+  async fetchOptionChain(symbol, { ltp, nowMs = Date.now(), minDte = 5, width = 7 } = {}) {
+    if (!(await this.ensureSession())) return null;
+    await this.ensureInstruments();
+    const sym = String(symbol || '').toUpperCase();
+    const id = this.instrumentBySymbol.get(sym)?.instrumentToken;
+    if (!id) return null;
+    const day = istDateStr(nowMs);
+    this._expiries = this._expiries || new Map();
+    let ex = this._expiries.get(sym);
+    if (!ex || ex.day !== day) {
+      const body = await this._get('/v1/marketdata/optionchain/expiries', { underlying_id: id }, 'optexp', 220);
+      ex = { day, list: (body?.expiries || []).filter(Boolean).sort() };
+      this._expiries.set(sym, ex);
+    }
+    const expMs = e => Date.parse(`${e}T15:30:00+05:30`);
+    const expiry = ex.list.find(e => expMs(e) - nowMs >= minDte * 86400000) || ex.list[ex.list.length - 1];
+    if (!expiry) return null;
+    const body = await this._get('/v1/marketdata/optionchain', { underlying_id: id, expiry }, 'optchain', 520);
+    const under = rupees(body?.last_price) || ltp;
+    const all = (body?.strikes || []).map(r => ({ k: rupees(r.strike), ce: r.ce, pe: r.pe })).filter(r => r.k > 0).sort((a, b) => a.k - b.k);
+    if (!all.length) return null;
+    const ref = ltp > 0 ? ltp : under;
+    const ai = all.reduce((b, r, i) => (Math.abs(r.k - ref) < Math.abs(all[b].k - ref) ? i : b), 0);
+    const leg = (x, k, type) => {
+      if (!x || !(Number(x.last_trade_price) > 0)) return null;
+      return {
+        sym: `${sym} ${k} ${type}`,
+        token: String(x.instrument_id || ''),
+        ltp: rupees(x.last_trade_price),
+        bid: rupees(x.top_bid_price) || null,
+        ask: rupees(x.top_ask_price) || null,
+        oi: Number(x.open_interest || 0),
+        prevOi: x.prev_open_interest === null || x.prev_open_interest === undefined ? null : Number(x.prev_open_interest),
+        vol: Number(x.volume_today || 0),
+        iv: Number(x.implied_volatility) > 0 ? Number(x.implied_volatility) / 100 : null,
+        delta: Number.isFinite(Number(x.greeks?.delta)) && x.greeks?.delta !== null ? Number(x.greeks.delta) : null,
+      };
+    };
+    const rows = all.slice(Math.max(0, ai - width), ai + width + 1).map(r => ({ strike: r.k, ce: leg(r.ce, r.k, 'CE'), pe: leg(r.pe, r.k, 'PE') }));
+    const lot = (this.futuresBySymbol.get(sym) || [])[0]?.lot || null;
+    // the session the prices are from (on a holiday or before the open: the last trading day), from the latest trade time
+    let last = 0;
+    for (const r of all) for (const x of [r.ce, r.pe]) if (x && Number(x.last_trade_time) > last) last = Number(x.last_trade_time);
+    return { source: 'sahi', expiry, expiryMs: expMs(expiry), lot, asof: Date.now(), day: last ? istDateStr(last) : day, strikes: rows };
   }
 
   // ----------------------------------------------------------------------------------------------- status

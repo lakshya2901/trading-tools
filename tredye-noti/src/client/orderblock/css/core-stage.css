@@ -622,3 +622,16 @@ html.peek #stage{width:auto;height:auto;transform:none;overflow:visible;contain:
 #inspector .g2>.row.note,#stack .sheet .g2>.row.note{min-width:0}
 #inspector .g2>.row.full,#stack .sheet .g2>.row.full{flex-basis:100%}
 .bridge{pointer-events:auto;cursor:pointer}
+
+/* option pick: a chip on each card (strike, type, expiry, premium) and tile (type), coloured by verdict */
+.ticket > .obopt{position:absolute;top:0;right:14px;transform:translateY(-50%);z-index:4;font-family:var(--f-ui);font-weight:700;font-size:9.5px;line-height:1;letter-spacing:.04em;padding:3px 7px;border-radius:3px;border:1px solid;white-space:nowrap;cursor:help;pointer-events:auto}
+.tile > .obopt{position:absolute;right:3px;bottom:3px;z-index:3;font-family:var(--f-ui);font-weight:700;font-size:8.5px;line-height:1;padding:2px 4px;border-radius:3px;border:1px solid;white-space:nowrap;cursor:help;pointer-events:auto}
+.obopt.go{background:#06281A;color:#5BF0B0;border-color:rgba(25,229,140,.75)}
+.obopt.wt{background:#2A1E08;color:#FFC66B;border-color:rgba(255,176,32,.6)}
+.obopt.sk{background:#121822;color:#7D8798;border-color:rgba(138,147,165,.35)}
+.opt-plan{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.14)}
+.opt-plan .row span:last-child,.row.prof span:last-child{white-space:normal;line-height:1.3;text-align:right;min-width:0}
+.opt-plan .row.chk span:last-child{text-align:left}
+.opt-plan .row.chk.ok .k{color:#19E58C}.opt-plan .row.chk.no .k{color:#FF5C7A}.opt-plan .row.chk.na .k{color:#7D8798}
+
+.opt-plan .row.src.warn span{color:var(--amber);white-space:normal;line-height:1.3}

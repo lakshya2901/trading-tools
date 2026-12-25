@@ -523,6 +523,34 @@ function obQuietBadge(d, s) {
   const txt = `NO TRADE ${obGap(q)}`;
   if (b.textContent !== txt) { b.textContent = txt; b.title = `${s.s} has not traded for ${obGap(q)}: the price shown is its last trade`; }
 }
+/* the option pick for a listed stock: strike + type, coloured by verdict (BUY-READY / WATCH / SKIP); hover for the plan */
+// a function, not a const: tiles are first drawn before this file's own top-level lines have run
+// "all clear" means every check passed, not that the trade pays: tested on Dec 1-22 2026 (options-pick/results.txt), these
+// option buys lost about 1.7 % of the premium a trade after costs, and passing the checks did not change that
+function obOptV(v) { return v === "BUY_READY" ? ["go", "✓", "ALL CLEAR"] : v === "WATCH" ? ["wt", "…", "WATCH"] : ["sk", "✕", "SKIP"]; }
+function obOptTested() { return "Tested on Dec 1–22, 2026 (1,494 option buys on these signals): −1.7% of the premium a trade after costs; passing the checks did not improve it."; }
+function obOptExp(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  return m ? `${+m[3]} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1]}` : "";
+}
+function obOptBadge(d, s) {
+  const o = s.op;
+  let b = d.querySelector(":scope > .obopt");
+  if (!o || s._anchor || s.event) { if (b) b.remove(); return; }
+  const tile = d.classList.contains("tile");
+  if (!b) {
+    b = el("div", "obopt", d);
+    const k = d.offsetWidth ? d.getBoundingClientRect().width / d.offsetWidth : 1;   // keep it readable on the scaled stage
+    if (k > 0 && k < 1) b.style.fontSize = ((tile ? 8.5 : 9.5) / k).toFixed(2) + "px";
+  }
+  const [cls, mark, word] = obOptV(o.v);
+  b.className = "obopt " + cls;
+  const txt = tile ? `${o.type} ${mark}` : `${o.strike} ${o.type} ${obOptExp(o.exp)} · ₹${o.prem} ${mark}`;
+  if (b.textContent !== txt) b.textContent = txt;
+  b.title = `${s.s} ${o.strike} ${o.type} ${obOptExp(o.exp)} · ${word} (${o.n} of ${o.k} checks pass)\n` +
+    `Buy near ₹${o.prem}${o.lot ? ` × ${o.lot} = ₹${(o.cost || 0).toLocaleString("en-IN")} a lot` : ""}${o.sp !== null ? ` · stop ₹${o.sp}` : ""}${o.tp !== null ? ` · target ₹${o.tp}` : ""}\n` +
+    o.chk.map(c => `${c[2] === true ? "✓" : c[2] === false ? "✕" : "–"} ${c[1]}: ${c[3]}`).join("\n") + "\n\n" + obOptTested();
+}
 function obQuietSweep() {
   if (!M || !M.bySym) return;
   document.querySelectorAll(".ticket[data-k]").forEach(d => obQuietBadge(d, M.bySym[d.dataset.k]));

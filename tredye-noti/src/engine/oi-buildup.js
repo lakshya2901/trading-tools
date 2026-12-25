@@ -59,7 +59,14 @@ function stockOi({ contracts, seriesByKey, live, day, priceChgPct }) {
   let prevOi = 0;
   for (const f of contracts) {
     const s = seriesByKey?.[f.key];
-    if (!s) return null; // history not fetched yet for one contract: no partial answer
+    if (!s) {
+      // history not fetched yet for one contract: no partial answer, unless the feed itself sent yesterday's OI (Sahi does)
+      if (live && live.oi > 0 && live.prevOi > 0) {
+        const oiChgPct = Number((((live.oi - live.prevOi) / live.prevOi) * 100).toFixed(2));
+        return { oi: live.oi, prevOi: live.prevOi, oiChgPct, buildup: buildupOf(Number(priceChgPct), oiChgPct), src: 'LIVE' };
+      }
+      return null;
+    }
     prevOi += oiBefore(s, day);
   }
   if (!(prevOi > 0)) return null;

@@ -1,0 +1,4 @@
+cache/
+trades.json
+snapshot.txt
+*.log

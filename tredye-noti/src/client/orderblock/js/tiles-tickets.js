@@ -387,6 +387,7 @@ function buildTile(M, T, parent, mode, defer) {
     if (mode !== 'stack') { const ret = el('div', 'ret', parent, '<i></i><i></i><i></i><i></i>'); css(ret, { left: T.x - 5, top: T.y - 5, width: T.w + 10, height: T.h + 10 }); T.ret = ret; }
   }
   if (!defer) { readTilePlate(T); finishTile(T); }
+  obOptBadge(d, s);
   return d;
 }
 function tileArrays(T) {
@@ -976,6 +977,7 @@ function buildTicket(M, TK, parent, mode) {
   drawRail(rx, s, 20, h, chart.g, chartY, chartY + chartH);
   el('div', 'railsep', d);
   obQuietBadge(d, s);   // drawn with the tile, so a rebuild never drops it for a beat
+  obOptBadge(d, s);
   return d;
 }
 function fitTicket(TK) {

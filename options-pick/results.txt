@@ -1,0 +1,28 @@
+1494 option trades, 60 stocks, 16 sessions (2026-12-01 to 2026-12-22); halves split at 2026-12-11
+return = % of the premium paid, per trade; "net" after brokerage, taxes and 0.5% slippage each way
+
+                                      n   win   gross    net (95% range)  ₹/lot  stock R
+ALL order-block signals            1494   36%   -1.3%   -1.7% ± 0.4     -636  -0.00   | 1st half -1.7% (752)  2nd half -1.7% (742)
+  longs (calls)                     744   36%   -1.1%   -1.5% ± 0.5     -491  -0.02   | 1st half -1.7% (374)  2nd half -1.4% (370)
+  shorts (puts)                     750   36%   -1.5%   -1.9% ± 0.5     -780  +0.01   | 1st half -1.7% (378)  2nd half -2.0% (372)
+
+Volume profile: pass                736   38%   -1.4%   -1.8% ± 0.5     -712  -0.01   | 1st half -1.7% (383)  2nd half -2.0% (353)
+Volume profile: fail                758   34%   -1.2%   -1.6% ± 0.5     -562  +0.00   | 1st half -1.7% (369)  2nd half -1.5% (389)
+Futures OI build-up: pass           230   31%   -2.0%   -2.4% ± 0.9    -1283  -0.15   | 1st half -2.0% (138)  2nd half -3.1% (92)
+Futures OI build-up: fail          1264   37%   -1.1%   -1.6% ± 0.4     -518  +0.02   | 1st half -1.7% (614)  2nd half -1.5% (650)
+Option writers: pass                691   38%   -1.5%   -1.9% ± 0.5     -655  +0.01   | 1st half -1.7% (350)  2nd half -2.0% (341)
+Option writers: fail                786   34%   -1.2%   -1.6% ± 0.5     -632  -0.02   | 1st half -1.7% (393)  2nd half -1.6% (393)
+Option writers: unknown              17   47%  +  1.8%  +  1.3% ± 5.0      -30  +0.11   | 1st half -0.5% (9)  2nd half +3.4% (8)
+Reward vs risk: pass                549   30%   -1.3%   -1.7% ± 0.7     -337  -0.01   | 1st half -1.8% (232)  2nd half -1.7% (317)
+Reward vs risk: fail                922   40%   -1.3%   -1.7% ± 0.4     -443  -0.00   | 1st half -1.7% (508)  2nd half -1.7% (414)
+Reward vs risk: unknown              23   35%   -2.1%   -2.3% ± 3.0   -15512  +0.22   | 1st half -2.4% (12)  2nd half -2.2% (11)
+Liquidity (traded lately): pass    1474   36%   -1.3%   -1.7% ± 0.4     -649  -0.00   | 1st half -1.7% (746)  2nd half -1.7% (728)
+Liquidity (traded lately): fail      20   20%   -1.4%   -1.9% ± 3.8      349  -0.13   | 1st half -2.9% (6)  2nd half -1.4% (14)
+
+Verdict BUY_READY                    24   29%   -1.1%   -1.5% ± 2.4     -407  -0.15   | 1st half -2.5% (12)  2nd half -0.5% (12)
+Verdict WATCH                        95   27%   -2.4%   -2.9% ± 1.5     -377  -0.16   | 1st half -2.1% (44)  2nd half -3.5% (51)
+Verdict SKIP                       1375   37%   -1.2%   -1.6% ± 0.4     -658  +0.01   | 1st half -1.7% (696)  2nd half -1.6% (679)
+
+exit by target                      590   86%  +  5.4%  +  4.9% ± 0.5     1517  +1.37   | 1st half +3.4% (305)  2nd half +6.5% (285)
+exit by stop                        842    1%   -6.0%   -6.4% ± 0.3    -2079  -0.99   | 1st half -5.5% (417)  2nd half -7.4% (425)
+exit by time                         62   40%   -0.2%   -0.7% ± 1.6    -1515  +0.28   | 1st half -1.9% (30)  2nd half +0.5% (32)
