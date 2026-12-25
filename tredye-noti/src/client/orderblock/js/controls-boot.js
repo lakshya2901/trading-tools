@@ -547,9 +547,7 @@ function obOptBadge(d, s) {
   b.className = "obopt " + cls;
   const txt = tile ? `${o.type} ${mark}` : `${o.strike} ${o.type} ${obOptExp(o.exp)} · ₹${o.prem} ${mark}`;
   if (b.textContent !== txt) b.textContent = txt;
-  b.title = `${s.s} ${o.strike} ${o.type} ${obOptExp(o.exp)} · ${word} (${o.n} of ${o.k} checks pass)\n` +
-    `Buy near ₹${o.prem}${o.lot ? ` × ${o.lot} = ₹${(o.cost || 0).toLocaleString("en-IN")} a lot` : ""}${o.sp !== null ? ` · stop ₹${o.sp}` : ""}${o.tp !== null ? ` · target ₹${o.tp}` : ""}\n` +
-    o.chk.map(c => `${c[2] === true ? "✓" : c[2] === false ? "✕" : "–"} ${c[1]}: ${c[3]}`).join("\n") + "\n\n" + obOptTested();
+  b.removeAttribute("title");   // no browser tooltip: hovering the stock opens the panel with the full plan
 }
 function obQuietSweep() {
   if (!M || !M.bySym) return;

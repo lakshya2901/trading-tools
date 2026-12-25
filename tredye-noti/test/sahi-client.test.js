@@ -188,9 +188,9 @@ test('daily candles for a futures contract carry open interest from the same req
   assert.equal(bars[0].c, 2505);
 });
 
-test('a 429 pauses that kind of request for the time Sahi asked, and the other kind keeps working', async () => {
+test('a long 429 pause fails that kind of request at once, and the other kind keeps working', async () => {
   handler = async (u, o) => {
-    if (u.pathname === '/v1/marketdata/candles') return { status: 429, headers: { 'retry-after': '7' }, body: { code: 'RATE_LIMITED', message: 'rate limit exceeded' } };
+    if (u.pathname === '/v1/marketdata/candles') return { status: 429, headers: { 'retry-after': '30' }, body: { code: 'RATE_LIMITED', message: 'rate limit exceeded' } };
     if (u.pathname === '/v1/marketdata/quotes') return { status: 200, body: { data: { 12027: QUOTE } } };
     return goodHandler(u, o);
   };
@@ -199,10 +199,30 @@ test('a 429 pauses that kind of request for the time Sahi asked, and the other k
   await c.ensureInstruments(true);
   await assert.rejects(() => c._candles('NSE', '12027', 'ONE_MINUTE', '2026-12-23 09:15', '2026-12-23 15:30'), /rate limit/);
   const wait = c.pauses.candle - Date.now();
-  assert.ok(wait > 6000 && wait <= 7100, `paused ${wait} ms`);
+  assert.ok(wait > 29000 && wait <= 30100, `paused ${wait} ms`);
   await assert.rejects(() => c._candles('NSE', '12027', 'ONE_MINUTE', '2026-12-23 09:15', '2026-12-23 15:30'), /slow down/);
   const q = await c.fetchQuotes(['RELIANCE']);
   assert.equal(q.RELIANCE.ltp, 1228.8);
+});
+
+test('a short 429 pause is waited out and the request goes through', async () => {
+  let tries = 0;
+  handler = async (u, o) => {
+    if (u.pathname === '/v1/marketdata/quotes') {
+      tries++;
+      return tries === 1 ? { status: 429, headers: { 'retry-after': '1' }, body: { code: 'RATE_LIMITED', message: 'rate limit exceeded' } } : { status: 200, body: { data: { 12027: QUOTE } } };
+    }
+    return goodHandler(u, o);
+  };
+  const c = new SahiClient({ dataDir: dir, quoteGapMs: 1, candleGapMs: 1 });
+  await c.ensureSession();
+  await c.ensureInstruments(true);
+  // Sahi's smallest pause is 2 s (Retry-After is clamped to at least 2)
+  const t = Date.now();
+  const q = await c.fetchQuotes(['RELIANCE']);
+  assert.equal(q.RELIANCE.ltp, 1228.8);
+  assert.equal(tries, 2);
+  assert.ok(Date.now() - t >= 1900, 'it waited');
 });
 
 test('a 401 mints a fresh token once and retries; a second 401 marks the session failed', async () => {

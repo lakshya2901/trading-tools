@@ -150,6 +150,7 @@ class TredyeFlowService {
     this.livePaths = new LivePathTracker({ intervalMin: 1 }); // 1-minute tape; 3- and 5-minute views derive from it
     this.optionChains = new Map(); // sym -> { chain, at, err }: the option chain behind each listed stock's option pick
     this.optTop = []; // the stocks the chain lists (top 20 a side, bull / bear interleaved): their chains are kept fresh
+    this.optLtp = new Map(); // the price the page shows for each of them (the strikes are centred on it)
     this.vpCache = new Map();
     this.seedingLivePaths = false;
     this.seedRetryAt = 0;
@@ -239,6 +240,7 @@ class TredyeFlowService {
   async seedFuturesOi(symbols) {
     const broker = this.getBrokerClient();
     if (this.seedingFutOi || this.seedingLivePaths || !broker?.isConnected() || Date.now() < this.seedRetryAt) return;
+    if (broker.provider === 'sahi') return; // Sahi's quotes carry yesterday's OI, so the build-up needs no daily history
     this.loadFuturesOi();
     const day = this.futOi.day;
     const from = new Date(Date.parse(`${day}T00:00:00Z`) - 21 * 86400000).toISOString().slice(0, 10);
@@ -357,21 +359,39 @@ class TredyeFlowService {
     if (this.seedingLivePaths || this.seedingFutOi || !broker?.isConnected() || Date.now() < this.seedRetryAt) return;
     const now = Date.now();
     const day = sessionDay(now);
-    const todo = symbols.filter(s => this.livePaths.needsRefresh(s, now));
+    // the stocks on screen (the chain's top 20 a side) and any the page is waiting on go first
+    const first = [...(this.seedPriority || []), ...this.optTop];
+    const todo = [...new Set([...first, ...symbols])].filter(s => this.livePaths.needsRefresh(s, now));
     if (!todo.length) return;
     this.seedingLivePaths = true;
     try {
-      for (const sym of todo) {
-        try {
-          // a request that did not throw succeeded; no candles (just after 09:15, or a missing day) is a valid answer
-          const candles = await broker.fetchSessionCandles(sym, day, 'minutes', 1);
-          this.livePaths.seed(sym, candles || [], now);
-        } catch (err) {
-          if (err.status === 429 || err.status === 401) {
-            this.seedRetryAt = Date.now() + 120000;
+      const done = new Set();
+      while (true) {
+        // a stock the page asked for while this run was going jumps the queue
+        const sym = [...(this.seedPriority || [])].find(x => !done.has(x) && this.livePaths.needsRefresh(x, now)) || todo.find(x => !done.has(x));
+        if (!sym) break;
+        done.add(sym);
+        this.seedPriority?.delete(sym);
+        let tries = 0;
+        while (true) {
+          try {
+            // a request that did not throw succeeded; no candles (just after 09:15, or a missing day) is a valid answer
+            const candles = await broker.fetchSessionCandles(sym, day, 'minutes', 1);
+            this.livePaths.seed(sym, candles || [], now);
             break;
+          } catch (err) {
+            const pause = (broker.pauses?.candle || 0) - Date.now();
+            // a broker that says how long to wait (Sahi, Angel One: seconds) is waited out and the same stock retried
+            if (err.status === 429 && pause > 0 && pause < 30000 && tries++ < 5) {
+              await new Promise(r => setTimeout(r, pause + 300));
+              continue;
+            }
+            if (err.status === 429 || err.status === 401) {
+              this.seedRetryAt = Date.now() + (err.status === 429 && pause > 0 && pause < 30000 ? pause + 1000 : 120000);
+              return;
+            }
+            break; // anything else: leave this stock unseeded; a later run retries it
           }
-          // anything else: leave this stock unseeded; a later run retries it
         }
         await new Promise(r => setTimeout(r, broker.provider === 'zerodha_mcp' || broker.provider === 'angel' || broker.provider === 'sahi' ? 380 : 250));
       }
@@ -379,6 +399,13 @@ class TredyeFlowService {
       this.seedingLivePaths = false;
       this.saveLivePaths(true);
     }
+  }
+
+  /** The page is waiting on these stocks' candles: put them at the front of the backfill and start it if it is idle. */
+  prioritizeSeed(symbols) {
+    this.seedPriority = this.seedPriority || new Set();
+    for (const s of symbols) this.seedPriority.add(s);
+    if (!this.seedingLivePaths) this.seedLivePaths([...this.seedPriority]).catch(() => {});
   }
 
   enrichCardItem(stock, flow) {
@@ -549,12 +576,10 @@ class TredyeFlowService {
         candleMap.set(sym, bars.map(t => ({ ts: t[0] * 1000, o: t[1], h: t[2], l: t[3], c: t[4], v: t[5] })));
       } else needFetch.push(sym);
     }
-    const broker = this.getBrokerClient();
-    if (broker?.isConnected() && needFetch.length > 0) {
-      const batchConc = broker.provider === 'zerodha_mcp' || broker.provider === 'angel' || broker.provider === 'sahi' ? 1 : 4;
-      const fetched = await broker.fetchOneDayCandlesBatch(needFetch, 5, { concurrency: batchConc, ttlMs: 45000 });
-      for (const [sym, bars] of fetched) candleMap.set(sym, bars);
-    }
+    // stocks the tape has not backfilled yet go to the front of the background backfill; their charts appear on the next
+    // refresh once they land. (Downloading them here made every page refresh wait, and its repeated requests used up the
+    // broker's candle allowance, so the backfill itself kept being refused.)
+    if (needFetch.length > 0 && this.getBrokerClient()?.isConnected()) this.prioritizeSeed(needFetch);
 
 
     const marketOpenNow = Boolean(getMarketStatus(new Date()).open);
@@ -576,6 +601,7 @@ class TredyeFlowService {
       const isTop = idx < maxTop;
 
       const dirFlow = getDirectionalFlowMetrics(c, isBull);
+      if (isTop) this.optLtp.set(c.symbol, ltp);
       const inst = this.getBrokerClient()?.instrumentBySymbol?.get(c.symbol);
       const item = {
         s: c.symbol,
@@ -914,6 +940,9 @@ class TredyeFlowService {
           }
         } catch (err) {
           broker.lastError = err.message;
+          // the live feed retries every few seconds on its own: start it anyway, rather than leave the page without prices
+          // until the next poll round (minutes apart while NSE is closed)
+          if (!this.dryRun && !broker.wsConnected) this.ensureUpstoxWebSocket(stocks.map(s => s.symbol)).catch(() => {});
         }
       }
 
@@ -1382,7 +1411,7 @@ class TredyeFlowService {
    */
   startOptionLoop() {
     clearInterval(this.optTimer);
-    this.optTimer = setInterval(() => this.optionStep().catch(() => {}), 3000);
+    this.optTimer = setInterval(() => this.optionStep().catch(() => {}), 1000); // Sahi: about one chain a second; Angel One holds to one per 3 s below
     if (this.optTimer.unref) this.optTimer.unref();
   }
 
@@ -1397,16 +1426,18 @@ class TredyeFlowService {
     let pick = null;
     let oldest = Infinity;
     for (const sym of this.optTop) {
-      const at = this.optionChains.get(sym)?.at || 0;
+      const e = this.optionChains.get(sym);
+      if (e?.retryAt > now) continue; // no price yet / a failed fetch: tried again shortly, not after a full refresh interval
+      const at = e?.chain ? e.at || 0 : 0;
       if (now - at >= ageMax && at < oldest) {
         oldest = at;
         pick = sym;
       }
     }
     if (!pick) return why('all chains fresh');
-    const ltp = Number(this.state.stocksBySymbol.get(pick)?.ltp || 0);
+    const ltp = Number(this.optLtp.get(pick) || this.state.stocksBySymbol.get(pick)?.ltp || 0);
     if (!(ltp > 0)) {
-      this.optionChains.set(pick, { chain: this.optionChains.get(pick)?.chain || null, at: Date.now(), err: 'no price for the stock yet' });
+      this.optionChains.set(pick, { chain: this.optionChains.get(pick)?.chain || null, at: this.optionChains.get(pick)?.at || 0, err: 'no price for the stock yet', retryAt: now + 15000 });
       return why(`no price for ${pick}`);
     }
     // with Angel One, at most one option request every 3 s, so the live prices keep their pace
@@ -1415,9 +1446,12 @@ class TredyeFlowService {
     this._optLastAt = now;
     try {
       const chain = await client.fetchOptionChain(pick, { ltp, nowMs: now });
-      this.optionChains.set(pick, { chain: chain || this.optionChains.get(pick)?.chain || null, at: Date.now(), err: chain ? null : 'no chain' });
+      const prev = this.optionChains.get(pick);
+      if (chain) this.optionChains.set(pick, { chain, at: Date.now(), err: null });
+      else this.optionChains.set(pick, { chain: prev?.chain || null, at: prev?.at || 0, err: 'no chain', retryAt: Date.now() + 60000 });
     } catch (err) {
-      this.optionChains.set(pick, { chain: this.optionChains.get(pick)?.chain || null, at: Date.now(), err: err.message });
+      const prev = this.optionChains.get(pick);
+      this.optionChains.set(pick, { chain: prev?.chain || null, at: prev?.at || 0, err: err.message, retryAt: Date.now() + (err.status === 429 ? 10000 : 60000) });
     } finally {
       this._optBusy = false;
     }

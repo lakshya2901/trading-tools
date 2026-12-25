@@ -132,7 +132,7 @@ class SahiClient extends AngelClient {
       totpSecret: 'sahi',
       sessionFile: path.join(dir, 'sahi-session.unused'),
       instrumentsFile: options.instrumentsFile || path.join(dir, 'sahi-instruments-map.json'), // never the Angel file
-      quoteGapMs: 1100, // Sahi: 1 quotes request a second
+      quoteGapMs: 1250, // Sahi: 1 quotes request a second (a little more, so network jitter never lands two inside one second)
       candleGapMs: 500, // Sahi: 2 candle requests a second, 250 a minute
       ...options,
     });
@@ -205,8 +205,14 @@ class SahiClient extends AngelClient {
     throw new SahiError('internal: the Angel request path is not available in the Sahi client', 500, 'INTERNAL');
   }
 
-  async _get(pathname, params, gate, gapMs, retried = false) {
-    if ((this.pauses[gate] || 0) > Date.now()) throw new SahiError('Sahi asked us to slow down; waiting.', 429, 'RATE');
+  async _get(pathname, params, gate, gapMs, retried = false, waits = 0) {
+    // Sahi's pauses are seconds long: a short one is waited out (up to 3 times a call) rather than failing the whole request
+    const pause = (this.pauses[gate] || 0) - Date.now();
+    if (pause > 0) {
+      if (pause > 10000 || waits >= 3) throw new SahiError('Sahi asked us to slow down; waiting.', 429, 'RATE');
+      await sleep(pause + 200);
+      return this._get(pathname, params, gate, gapMs, retried, waits + 1);
+    }
     if (!(await this.ensureSession())) throw new SahiError(this.lastError || 'Not connected to Sahi', 401, 'NO_SESSION');
     await this._gate(gate, gapMs);
     const qs = new URLSearchParams();
@@ -230,11 +236,12 @@ class SahiClient extends AngelClient {
       const wait = Math.min(120, Math.max(2, Number(res.headers.get('retry-after')) || (gate === 'candle' ? 8 : 5)));
       this.pauses[gate] = Date.now() + wait * 1000;
       this.lastError = `Sahi ${gate} rate limit reached; pausing ${wait} s.`;
+      if (wait <= 10 && waits < 3) return this._get(pathname, params, gate, gapMs, retried, waits + 1); // waits it out above
       throw new SahiError(this.lastError, 429, 'RATE');
     }
     if (res.status === 401) {
       sahi.invalidateToken(); // revoked or expired: mint a fresh one, once
-      if (!retried) return this._get(pathname, params, gate, gapMs, true);
+      if (!retried) return this._get(pathname, params, gate, gapMs, true, waits);
       this.authFailed = true;
       this._nextLoginAt = Date.now() + 300000; // a key Sahi keeps refusing is not re-minted on every poll (100 tokens a day)
       this.lastError = `Sahi rejected the token: ${msg}`;
