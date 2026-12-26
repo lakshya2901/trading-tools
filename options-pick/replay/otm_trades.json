@@ -1,0 +1,72 @@
+[
+ {
+  "sym": "ETERNAL",
+  "side": "put",
+  "time": "09:32",
+  "opt": "405 PE",
+  "buy": 3.57,
+  "lot": 2425,
+  "cost": 8652,
+  "stopTicks": 4.1,
+  "exit": "target 09:43",
+  "mins": 10,
+  "net": 1000,
+  "how": "target"
+ },
+ {
+  "sym": "TCS",
+  "side": "put",
+  "time": "10:51",
+  "opt": "2480 PE",
+  "buy": 17.59,
+  "lot": 225,
+  "cost": 3957,
+  "stopTicks": 44.4,
+  "exit": "target 11:32",
+  "mins": 40,
+  "net": 1000,
+  "how": "target"
+ },
+ {
+  "sym": "SUZLON",
+  "side": "put",
+  "time": "11:09",
+  "opt": "31 PE",
+  "buy": 0.34,
+  "lot": 12700,
+  "cost": 4340,
+  "stopTicks": 0.8,
+  "exit": "stop 11:24",
+  "mins": 14,
+  "net": -603,
+  "how": "stop"
+ },
+ {
+  "sym": "HCLTECH",
+  "side": "put",
+  "time": "12:09",
+  "opt": "1380 PE",
+  "buy": 6.73,
+  "lot": 400,
+  "cost": 2693,
+  "stopTicks": 25,
+  "exit": "target 12:53",
+  "mins": 43,
+  "net": 1000,
+  "how": "target"
+ },
+ {
+  "sym": "AUROPHARMA",
+  "side": "put",
+  "time": "13:26",
+  "opt": "1920 PE",
+  "buy": 13.42,
+  "lot": 550,
+  "cost": 7379,
+  "stopTicks": 18.2,
+  "exit": "stop 13:27",
+  "mins": 0,
+  "net": -517,
+  "how": "stop"
+ }
+]

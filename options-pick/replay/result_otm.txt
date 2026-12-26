@@ -1,0 +1,32 @@
+16 stocks turned purple on Dec 24; 16 traded (0 skipped: none)
+
+┌─────────┬─────────┬──────────────┬───────────┬───────┬───────┬───────┬──────────────┬────────────────┬─────┬──────┐
+│ (index) │ time    │ stock        │ option    │ buy   │ lot   │ cost  │ stop = ticks │ exit           │ min │ P&L  │
+├─────────┼─────────┼──────────────┼───────────┼───────┼───────┼───────┼──────────────┼────────────────┼─────┼──────┤
+│ 0       │ '09:30' │ 'MAXHEALTH'  │ '1130 CE' │ 12.76 │ 525   │ 6701  │ 19           │ 'stop 09:31'   │ 0   │ -500 │
+│ 1       │ '09:30' │ 'INDUSINDBK' │ '1010 CE' │ 8.04  │ 700   │ 5628  │ 14.3         │ 'stop 09:33'   │ 2   │ -500 │
+│ 2       │ '09:32' │ 'ETERNAL'    │ '405 PE'  │ 3.57  │ 2425  │ 8652  │ 4.1          │ 'target 09:43' │ 10  │ 1000 │
+│ 3       │ '09:38' │ 'IDEA'       │ '11 CE'   │ 0.12  │ 71475 │ 8620  │ 0.1          │ 'stop 09:39'   │ 0   │ -859 │
+│ 4       │ '09:40' │ 'LAURUSLABS' │ '2900 CE' │ 31.86 │ 425   │ 13540 │ 23.5         │ 'stop 09:43'   │ 2   │ -500 │
+│ 5       │ '09:45' │ 'ADANIPOWER' │ '195 CE'  │ 2.85  │ 3550  │ 10132 │ 2.8          │ 'stop 09:50'   │ 4   │ -500 │
+│ 6       │ '10:51' │ 'TCS'        │ '2480 PE' │ 17.59 │ 225   │ 3957  │ 44.4         │ 'target 11:32' │ 40  │ 1000 │
+│ 7       │ '11:09' │ 'SUZLON'     │ '31 PE'   │ 0.34  │ 12700 │ 4340  │ 0.8          │ 'stop 11:24'   │ 14  │ -603 │
+│ 8       │ '11:56' │ 'SBIN'       │ '1100 CE' │ 5.02  │ 750   │ 3769  │ 13.3         │ 'target 12:45' │ 48  │ 1000 │
+│ 9       │ '12:09' │ 'HCLTECH'    │ '1380 PE' │ 6.73  │ 400   │ 2693  │ 25           │ 'target 12:53' │ 43  │ 1000 │
+│ 10      │ '12:53' │ 'INDIGO'     │ '5500 CE' │ 43.52 │ 150   │ 6527  │ 66.7         │ 'stop 12:54'   │ 0   │ -500 │
+│ 11      │ '13:17' │ 'CHOLAFIN'   │ '1760 CE' │ 10.5  │ 625   │ 6564  │ 16           │ 'stop 13:43'   │ 25  │ -559 │
+│ 12      │ '13:26' │ 'AUROPHARMA' │ '1920 PE' │ 13.42 │ 550   │ 7379  │ 18.2         │ 'stop 13:27'   │ 0   │ -517 │
+│ 13      │ '13:33' │ 'DATAPATTNS' │ '5300 CE' │ 51.36 │ 125   │ 6419  │ 80           │ 'target 14:28' │ 54  │ 1000 │
+│ 14      │ '13:36' │ 'FORTIS'     │ '910 CE'  │ 7.69  │ 775   │ 5958  │ 12.9         │ 'stop 13:43'   │ 6   │ -500 │
+│ 15      │ '14:07' │ 'PREMIERENE' │ '720 CE'  │ 4.02  │ 650   │ 2613  │ 15.4         │ 'stop 15:03'   │ 55  │ -500 │
+└─────────┴─────────┴──────────────┴───────────┴───────┴───────┴───────┴──────────────┴────────────────┴─────┴──────┘
+
+stop -500, target +1000                   16 trades | day P&L ₹  -1,038 | won  5 (31%) | avg win ₹1000 | avg loss ₹-549 | target hit 5, stopped 11, 15:15 0
+stop -500, target +1500                   16 trades | day P&L ₹  -1,478 | won  4 (25%) | avg win ₹1210 | avg loss ₹-526 | target hit 3, stopped 11, 15:15 2
+stop -500, target +2000                   16 trades | day P&L ₹      22 | won  4 (25%) | avg win ₹1585 | avg loss ₹-526 | target hit 3, stopped 11, 15:15 2
+stop -500, no target (hold to 15:15)      16 trades | day P&L ₹  -3,658 | won  3 (19%) | avg win ₹1053 | avg loss ₹-524 | target hit 0, stopped 12, 15:15 4
+stop -1000, target +1000                  16 trades | day P&L ₹  -4,530 | won  6 (38%) | avg win ₹1000 | avg loss ₹-1053 | target hit 6, stopped 9, 15:15 1
+stop -500, target +1000 (also illiquid)   16 trades | day P&L ₹  -1,038 | won  5 (31%) | avg win ₹1000 | avg loss ₹-549 | target hit 5, stopped 11, 15:15 0
+
+2 of 16 trades have a ₹500 stop of under 2 option ticks (₹0.05): the stop is a single tick away, so fills at that price are optimistic: IDEA, SUZLON
+stop -500, target +1000, stop >= 2 ticks  14 trades | day P&L ₹     424 | won  5 (36%) | avg win ₹1000 | avg loss ₹-508 | target hit 5, stopped 9, 15:15 0

@@ -1,0 +1,18 @@
+[bear] 5 stocks turned purple on Dec 24; 5 traded (0 skipped: none)
+┌─────────┬─────────┬──────────────┬───────────┬───────┬───────┬──────┬──────────────┬────────────────┬─────┬──────┐
+│ (index) │ time    │ stock        │ option    │ buy   │ lot   │ cost │ stop = ticks │ exit           │ min │ P&L  │
+├─────────┼─────────┼──────────────┼───────────┼───────┼───────┼──────┼──────────────┼────────────────┼─────┼──────┤
+│ 0       │ '09:32' │ 'ETERNAL'    │ '405 PE'  │ 3.57  │ 2425  │ 8652 │ 4.1          │ 'target 09:43' │ 10  │ 1000 │
+│ 1       │ '10:51' │ 'TCS'        │ '2480 PE' │ 17.59 │ 225   │ 3957 │ 44.4         │ 'target 11:32' │ 40  │ 1000 │
+│ 2       │ '11:09' │ 'SUZLON'     │ '31 PE'   │ 0.34  │ 12700 │ 4340 │ 0.8          │ 'stop 11:24'   │ 14  │ -603 │
+│ 3       │ '12:09' │ 'HCLTECH'    │ '1380 PE' │ 6.73  │ 400   │ 2693 │ 25           │ 'target 12:53' │ 43  │ 1000 │
+│ 4       │ '13:26' │ 'AUROPHARMA' │ '1920 PE' │ 13.42 │ 550   │ 7379 │ 18.2         │ 'stop 13:27'   │ 0   │ -517 │
+└─────────┴─────────┴──────────────┴───────────┴───────┴───────┴──────┴──────────────┴────────────────┴─────┴──────┘
+stop -500, target +1000                    5 trades | day P&L ₹   1,880 | won  3 (60%) | avg win ₹1000 | avg loss ₹-560 | target hit 3, stopped 2, 15:15 0
+stop -500, target +1500                    5 trades | day P&L ₹   2,218 | won  3 (60%) | avg win ₹1113 | avg loss ₹-560 | target hit 2, stopped 2, 15:15 1
+stop -500, target +2000                    5 trades | day P&L ₹   3,218 | won  3 (60%) | avg win ₹1446 | avg loss ₹-560 | target hit 2, stopped 2, 15:15 1
+stop -500, no target (hold to 15:15)       5 trades | day P&L ₹   1,363 | won  2 (40%) | avg win ₹1492 | avg loss ₹-540 | target hit 0, stopped 3, 15:15 2
+stop -1000, target +1000                   5 trades | day P&L ₹     766 | won  3 (60%) | avg win ₹1000 | avg loss ₹-1117 | target hit 3, stopped 2, 15:15 0
+stop -500, target +1000 (also illiquid)    5 trades | day P&L ₹   1,880 | won  3 (60%) | avg win ₹1000 | avg loss ₹-560 | target hit 3, stopped 2, 15:15 0
+1 of 5 trades have a ₹500 stop of under 2 option ticks (₹0.05): the stop is a single tick away, so fills at that price are optimistic: SUZLON
+stop -500, target +1000, stop >= 2 ticks   4 trades | day P&L ₹   2,483 | won  3 (75%) | avg win ₹1000 | avg loss ₹-517 | target hit 3, stopped 1, 15:15 0

@@ -273,3 +273,6 @@
 :root[data-theme=light] .obopt.wt{background:#FFF7E6;color:#92400E;border-color:rgba(180,83,9,.55)}
 :root[data-theme=light] .obopt.sk{background:#F1F5F9;color:#64748B;border-color:rgba(100,116,139,.4)}
 :root[data-theme=light] .opt-plan{border-top-color:rgba(15,23,42,.15)}
+:root[data-theme=light] .obopt.tr{background:#FDE7FA;color:#A0127F;border-color:rgba(200,20,160,.7)}
+:root[data-theme=light] .obopt.go{background:#E11DB5;color:#fff;border-color:#C9A800}
+:root[data-theme=light] .opt-exp{border-top-color:rgba(15,23,42,.15)}

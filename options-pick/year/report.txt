@@ -1,0 +1,81 @@
+570 purple trades over 244 trading days (2025-12-24 to 2026-12-24); 1 lot each, first purple minute of each stock each day (09:30-14:30)
+(calls were only downloaded for signals while Nifty was above yesterday's close, so there is no calls-on-any-day list)
+purple = the dashboard's own near-expiry option pick passes setup >= 50, liquid, reward >= 1:1; traded = the first out-of-the-money option, net of costs
+
+======================================================================================================================================================
+A1  Nifty BEARISH (below yesterday)  -> bearish stocks, PUT only
+  out -500 / take +1,000      202 trades on 102 days | won   17% (avg win   954 / avg loss  -521) | year total   -55,121 | per trade -272.9 | per day traded   -540
+  out -500 / take +1,500      202 trades on 102 days | won   13% (avg win  1325 / avg loss  -518) | year total   -56,719 | per trade -280.8 | per day traded   -556
+  out -500 / take +2,000      202 trades on 102 days | won   11% (avg win  1715 / avg loss  -521) | year total   -53,802 | per trade -266.3 | per day traded   -527
+  out -500 / no target        202 trades on 102 days | won    9% (avg win  2378 / avg loss  -522) | year total   -53,251 | per trade -263.6 | per day traded   -522
+  out -1,000 / take +1,000    202 trades on 102 days | won   36% (avg win   969 / avg loss  -919) | year total   -49,691 | per trade -246.0 | per day traded   -487
+
+  main rule (out -500 / take +1,000): hit the target 32, stopped 165, held to 15:15 5 | avg capital per trade Rs 10,628
+  per day over ALL 244 days Rs -226 | days in profit 19% of the days traded | best day Rs 2,000 | worst day Rs -3,325 | deepest fall from a peak Rs 56,121
+  first half of the year Rs -30,459 (99 trades) | second half Rs -24,662 (103 trades)
+  by month: 25-12 -34 (3) | 26-01 -5,994 (17) | 26-02 -3,070 (11) | 26-03 -8,363 (26) | 26-04 -4,344 (14) | 26-05 -3,659 (16) | 26-06 -5,700 (17) | 26-07 -3,784 (18) | 26-08 -2,208 (16) | 26-09 -3,881 (18) | 26-10 -5,226 (22) | 26-11 -5,094 (15) | 26-12 -3,764 (9)
+
+======================================================================================================================================================
+A2  Nifty BULLISH (above yesterday)  -> bullish stocks, CALL only
+  out -500 / take +1,000      206 trades on 108 days | won   24% (avg win   987 / avg loss  -542) | year total   -36,753 | per trade -178.4 | per day traded   -340
+  out -500 / take +1,500      206 trades on 108 days | won   20% (avg win  1412 / avg loss  -540) | year total   -29,312 | per trade -142.3 | per day traded   -271
+  out -500 / take +2,000      206 trades on 108 days | won   16% (avg win  1743 / avg loss  -542) | year total   -38,504 | per trade -186.9 | per day traded   -357
+  out -500 / no target        206 trades on 108 days | won   11% (avg win  3642 / avg loss  -542) | year total   -19,646 | per trade  -95.4 | per day traded   -182
+  out -1,000 / take +1,000    206 trades on 108 days | won   39% (avg win   969 / avg loss  -975) | year total   -43,414 | per trade -210.7 | per day traded   -402
+
+  main rule (out -500 / take +1,000): hit the target 47, stopped 157, held to 15:15 2 | avg capital per trade Rs 14,082
+  per day over ALL 244 days Rs -151 | days in profit 28% of the days traded | best day Rs 2,953 | worst day Rs -3,038 | deepest fall from a peak Rs 37,753
+  first half of the year Rs -25,006 (97 trades) | second half Rs -11,747 (109 trades)
+  by month: 25-12 -1,068 (5) | 26-01 -1,647 (11) | 26-02 -12,966 (23) | 26-03 +503 (7) | 26-04 -5,321 (20) | 26-05 +580 (16) | 26-06 -5,087 (15) | 26-07 -2,594 (21) | 26-08 -1,030 (11) | 26-09 -3,134 (12) | 26-10 -1,540 (21) | 26-11 -1,901 (32) | 26-12 -1,548 (12)
+
+======================================================================================================================================================
+B   PUT only on bearish stocks, ANY Nifty
+  out -500 / take +1,000      364 trades on 178 days | won   19% (avg win   979 / avg loss  -539) | year total   -93,093 | per trade -255.8 | per day traded   -523
+  out -500 / take +1,500      364 trades on 178 days | won   15% (avg win  1359 / avg loss  -540) | year total   -90,078 | per trade -247.5 | per day traded   -506
+  out -500 / take +2,000      364 trades on 178 days | won   14% (avg win  1742 / avg loss  -541) | year total   -82,663 | per trade -227.1 | per day traded   -464
+  out -500 / no target        364 trades on 178 days | won   11% (avg win  2114 / avg loss  -539) | year total   -92,799 | per trade -254.9 | per day traded   -521
+  out -1,000 / take +1,000    364 trades on 178 days | won   36% (avg win   979 / avg loss  -972) | year total   -96,269 | per trade -264.5 | per day traded   -541
+
+  main rule (out -500 / take +1,000): hit the target 62, stopped 294, held to 15:15 8 | avg capital per trade Rs 11,288
+  per day over ALL 244 days Rs -382 | days in profit 21% of the days traded | best day Rs 2,000 | worst day Rs -3,325 | deepest fall from a peak Rs 95,362
+  first half of the year Rs -56,490 (195 trades) | second half Rs -36,603 (169 trades)
+  by month: 25-12 +678 (8) | 26-01 -10,007 (26) | 26-02 -8,039 (34) | 26-03 -11,941 (32) | 26-04 -5,011 (24) | 26-05 -10,605 (34) | 26-06 -12,270 (42) | 26-07 -9,466 (32) | 26-08 -1,103 (24) | 26-09 -5,691 (32) | 26-10 -5,982 (34) | 26-11 -9,758 (27) | 26-12 -3,898 (15)
+
+======================================================================================================================================================
+--  PUT while Nifty is BULLISH (against the market)
+  out -500 / take +1,000      162 trades on  95 days | won   21% (avg win  1004 / avg loss  -563) | year total   -37,972 | per trade -234.4 | per day traded   -400
+  out -500 / take +1,500      162 trades on  95 days | won   19% (avg win  1389 / avg loss  -568) | year total   -33,359 | per trade -205.9 | per day traded   -351
+  out -500 / take +2,000      162 trades on  95 days | won   17% (avg win  1766 / avg loss  -567) | year total   -28,861 | per trade -178.2 | per day traded   -304
+  out -500 / no target        162 trades on  95 days | won   13% (avg win  1886 / avg loss  -561) | year total   -39,548 | per trade -244.1 | per day traded   -416
+  out -1,000 / take +1,000    162 trades on  95 days | won   37% (avg win   991 / avg loss -1040) | year total   -46,578 | per trade -287.5 | per day traded   -490
+
+  main rule (out -500 / take +1,000): hit the target 30, stopped 129, held to 15:15 3 | avg capital per trade Rs 12,111
+  per day over ALL 244 days Rs -156 | days in profit 26% of the days traded | best day Rs 2,303 | worst day Rs -2,486 | deepest fall from a peak Rs 40,275
+  first half of the year Rs -26,031 (96 trades) | second half Rs -11,941 (66 trades)
+  by month: 25-12 +712 (5) | 26-01 -4,013 (9) | 26-02 -4,969 (23) | 26-03 -3,578 (6) | 26-04 -667 (10) | 26-05 -6,946 (18) | 26-06 -6,570 (25) | 26-07 -5,682 (14) | 26-08 +1,105 (8) | 26-09 -1,810 (14) | 26-10 -756 (12) | 26-11 -4,664 (12) | 26-12 -134 (6)
+
+======================================================================================================================================================
+A1s Nifty down more than 0.3%  -> PUT
+  out -500 / take +1,000      144 trades on  72 days | won   16% (avg win   963 / avg loss  -515) | year total   -40,107 | per trade -278.5 | per day traded   -557
+  out -500 / take +1,500      144 trades on  72 days | won   13% (avg win  1368 / avg loss  -514) | year total   -38,267 | per trade -265.7 | per day traded   -531
+  out -500 / take +2,000      144 trades on  72 days | won   12% (avg win  1794 / avg loss  -518) | year total   -35,350 | per trade -245.5 | per day traded   -491
+  out -500 / no target        144 trades on  72 days | won    9% (avg win  2475 / avg loss  -520) | year total   -35,976 | per trade -249.8 | per day traded   -500
+  out -1,000 / take +1,000    144 trades on  72 days | won   34% (avg win   969 / avg loss  -904) | year total   -38,348 | per trade -266.3 | per day traded   -533
+
+  main rule (out -500 / take +1,000): hit the target 22, stopped 119, held to 15:15 3 | avg capital per trade Rs 10,222
+  per day over ALL 244 days Rs -164 | days in profit 18% of the days traded | best day Rs 2,000 | worst day Rs -3,325 | deepest fall from a peak Rs 40,532
+  first half of the year Rs -23,357 (75 trades) | second half Rs -16,750 (69 trades)
+  by month: 25-12 -500 (1) | 26-01 -2,966 (11) | 26-02 -3,213 (9) | 26-03 -8,720 (24) | 26-04 -3,844 (13) | 26-05 -1,197 (9) | 26-06 -3,622 (13) | 26-07 -4,062 (14) | 26-08 -639 (10) | 26-09 -4,615 (16) | 26-10 -4,060 (14) | 26-11 -2,594 (7) | 26-12 -75 (3)
+
+======================================================================================================================================================
+A2s Nifty up more than 0.3%    -> CALL
+  out -500 / take +1,000      110 trades on  59 days | won   22% (avg win   974 / avg loss  -552) | year total   -24,116 | per trade -219.2 | per day traded   -409
+  out -500 / take +1,500      110 trades on  59 days | won   20% (avg win  1426 / avg loss  -551) | year total   -17,116 | per trade -155.6 | per day traded   -290
+  out -500 / take +2,000      110 trades on  59 days | won   16% (avg win  1804 / avg loss  -549) | year total   -18,066 | per trade -164.2 | per day traded   -306
+  out -500 / no target        110 trades on  59 days | won   11% (avg win  4394 / avg loss  -548) | year total      -988 | per trade   -9.0 | per day traded    -17
+  out -1,000 / take +1,000    110 trades on  59 days | won   40% (avg win   965 / avg loss -1022) | year total   -24,955 | per trade -226.9 | per day traded   -423
+
+  main rule (out -500 / take +1,000): hit the target 22, stopped 87, held to 15:15 1 | avg capital per trade Rs 15,016
+  per day over ALL 244 days Rs -99 | days in profit 29% of the days traded | best day Rs 2,000 | worst day Rs -2,943 | deepest fall from a peak Rs 24,116
+  first half of the year Rs -15,685 (53 trades) | second half Rs -8,431 (57 trades)
+  by month: 26-01 -500 (1) | 26-02 -6,331 (10) | 26-03 +166 (5) | 26-04 -5,821 (18) | 26-05 -407 (9) | 26-06 -2,792 (10) | 26-07 -2,000 (10) | 26-08 -530 (1) | 26-09 +500 (2) | 26-10 -1,500 (15) | 26-11 -4,401 (25) | 26-12 -500 (4)

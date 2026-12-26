@@ -174,3 +174,34 @@ test('live futures OI sums yesterday’s OI only when every contract has it', ()
   c.futureTicks.set('NFO:X2', { oi: 400, prevOi: null });
   assert.equal(c.liveFuturesOi('X', now).prevOi, null);
 });
+
+test('tradeable now: setup, liquidity and a reward of at least 1:1 (WATCH counts, SKIP does not); the ratio is reported', () => {
+  const { now, ch } = chain();
+  const ready = pickOption({ isBull: true, ltp: 1228.8, stop: 1218, target: 1250, setupScore: 72, buildup: 'LONG BUILD-UP', vp: vpUp }, ch, now);
+  assert.equal(ready.trade, true);
+  assert.ok(ready.rr >= 1, `rr ${ready.rr}`);
+  const watch = pickOption({ isBull: true, ltp: 1228.8, stop: 1218, target: 1250, setupScore: 72, buildup: 'SHORT COVERING', vp: vpUp }, ch, now);
+  assert.equal(watch.v, 'WATCH');
+  assert.equal(watch.trade, true);
+  const skip = pickOption({ isBull: true, ltp: 1228.8, stop: 1210, target: 1230, setupScore: 72, buildup: 'LONG BUILD-UP', vp: vpUp }, ch, now);
+  assert.equal(skip.trade, false);
+  assert.ok(skip.rr < 1);
+});
+
+test('reward exactly at the risk passes (1:1 is enough), just under does not', () => {
+  const { now, ch } = chain({ spread: 0 });
+  // find a target that gives about 1:1 on the chosen option, by bisection on the target price
+  const at = tgt => pickOption({ isBull: true, ltp: 1228.8, stop: 1218, target: tgt, setupScore: 72, buildup: 'LONG BUILD-UP', vp: vpUp }, ch, now);
+  let lo = 1229, hi = 1260;
+  for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; if (at(mid).rr >= 1) hi = mid; else lo = mid; }
+  assert.equal(at(hi + 0.6).chk.find(c => c[0] === 'reward')[2], true);
+  assert.equal(at(lo - 0.6).chk.find(c => c[0] === 'reward')[2], false);
+});
+
+test('the expiry week carries a warning; a month out does not', () => {
+  const { now, ch } = chain({ dte: 4 });
+  const op = pickOption({ isBull: true, ltp: 1228.8, stop: 1218, target: 1250, setupScore: 72, buildup: 'LONG BUILD-UP', vp: vpUp }, ch, now);
+  assert.match(op.warn, /expiry week/);
+  const { now: n2, ch: c2 } = chain({ dte: 31 });
+  assert.equal(pickOption({ isBull: true, ltp: 1228.8, stop: 1218, target: 1250, setupScore: 72, buildup: 'LONG BUILD-UP', vp: vpUp }, c2, n2).warn, null);
+});

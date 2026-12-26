@@ -673,9 +673,11 @@ class TredyeFlowService {
           // the live feed has classified volume for this symbol today
           const ag = this.getBrokerClient()?.aggressor?.profile?.(c.symbol, { bins: 48 });
           if (ag) item.x.a = ag;
-          // the option to buy, priced at this stock's own stop and first target
-          const oc = this.optionChains.get(c.symbol);
-          if (oc?.chain && oc.chain.day === sessionDay(nowMs)) {
+          // the option to buy, for this expiry and the next, priced at this stock's own stop and first target
+          const ops = [];
+          for (const slot of ['near', 'next']) {
+            const oc = this.optionChains.get(`${c.symbol}|${slot}`);
+            if (!oc?.chain || oc.chain.day !== sessionDay(nowMs)) continue;
             try {
               const op = pickOption(
                 {
@@ -690,10 +692,15 @@ class TredyeFlowService {
                 oc.chain,
                 nowMs
               );
-              if (op) item.op = op;
+              if (op) ops.push({ ...op, slot });
             } catch {
-              // a chain the pick cannot read leaves the stock without an option line
+              // a chain the pick cannot read leaves that expiry without an option line
             }
+          }
+          if (ops.length) {
+            item.ops = ops;
+            // the one the chip shows: tradeable first, then the better reward, then the later expiry (it decays slower)
+            item.op = [...ops].sort((a, b) => (b.trade - a.trade) || ((b.rr ?? -9) - (a.rr ?? -9)) || (a.slot === 'next' ? -1 : 1))[0];
           }
         }
       }
@@ -1421,47 +1428,54 @@ class TredyeFlowService {
     const client = this.optionClient();
     if (!client || !this.optTop.length) return why(!client ? 'no connected broker for option chains' : 'no listed stocks yet');
     const open = Boolean(getMarketStatus().open);
-    const ageMax = open ? (client === this.sahi ? 45000 : 120000) : 30 * 60000;
+    // two chains a stock (this expiry and the next): every 2 minutes from Sahi while NSE trades (80 chains in 2 minutes stays
+    // inside its 120 a minute and 20,000 a day), as fast as Angel One's shared quote limit allows, every 30 minutes otherwise
+    const ageMax = open ? 120000 : 30 * 60000;
     const now = Date.now();
     let pick = null;
     let oldest = Infinity;
     for (const sym of this.optTop) {
-      const e = this.optionChains.get(sym);
-      if (e?.retryAt > now) continue; // no price yet / a failed fetch: tried again shortly, not after a full refresh interval
-      const at = e?.chain ? e.at || 0 : 0;
-      if (now - at >= ageMax && at < oldest) {
-        oldest = at;
-        pick = sym;
+      for (const slot of ['near', 'next']) {
+        const e = this.optionChains.get(`${sym}|${slot}`);
+        if (e?.retryAt > now) continue; // no price yet / a failed fetch: tried again shortly, not after a full refresh interval
+        const at = e?.chain ? e.at || 0 : 0;
+        if (now - at >= ageMax && at < oldest) {
+          oldest = at;
+          pick = { sym, slot };
+        }
       }
     }
     if (!pick) return why('all chains fresh');
-    const ltp = Number(this.optLtp.get(pick) || this.state.stocksBySymbol.get(pick)?.ltp || 0);
+    const key = `${pick.sym}|${pick.slot}`;
+    const prev = this.optionChains.get(key);
+    const ltp = Number(this.optLtp.get(pick.sym) || this.state.stocksBySymbol.get(pick.sym)?.ltp || 0);
     if (!(ltp > 0)) {
-      this.optionChains.set(pick, { chain: this.optionChains.get(pick)?.chain || null, at: this.optionChains.get(pick)?.at || 0, err: 'no price for the stock yet', retryAt: now + 15000 });
-      return why(`no price for ${pick}`);
+      this.optionChains.set(key, { chain: prev?.chain || null, at: prev?.at || 0, err: 'no price for the stock yet', retryAt: now + 15000 });
+      return why(`no price for ${pick.sym}`);
     }
     // with Angel One, at most one option request every 3 s, so the live prices keep their pace
     if (client === this.angel && now - (this._optLastAt || 0) < 3000) return;
     this._optBusy = true;
     this._optLastAt = now;
     try {
-      const chain = await client.fetchOptionChain(pick, { ltp, nowMs: now });
-      const prev = this.optionChains.get(pick);
-      if (chain) this.optionChains.set(pick, { chain, at: Date.now(), err: null });
-      else this.optionChains.set(pick, { chain: prev?.chain || null, at: prev?.at || 0, err: 'no chain', retryAt: Date.now() + 60000 });
+      const chain = await client.fetchOptionChain(pick.sym, { ltp, nowMs: now, slot: pick.slot });
+      if (chain) this.optionChains.set(key, { chain, at: Date.now(), err: null });
+      else this.optionChains.set(key, { chain: prev?.chain || null, at: prev?.at || 0, err: 'no chain', retryAt: Date.now() + 60000 });
     } catch (err) {
-      const prev = this.optionChains.get(pick);
-      this.optionChains.set(pick, { chain: prev?.chain || null, at: prev?.at || 0, err: err.message, retryAt: Date.now() + (err.status === 429 ? 10000 : 60000) });
+      this.optionChains.set(key, { chain: prev?.chain || null, at: prev?.at || 0, err: err.message, retryAt: Date.now() + (err.status === 429 ? 10000 : 60000) });
     } finally {
       this._optBusy = false;
     }
   }
 
-  /** The option pick for one stock with its full chain (for the detail view and for checking). */
+  /** The option picks for one stock, both expiries, with their chains (for the detail view and for checking). */
   optionDetail(sym) {
     const s = String(sym || '').toUpperCase();
-    const oc = this.optionChains.get(s);
-    return { symbol: s, source: oc?.chain?.source || null, refreshedAt: oc?.at || null, error: oc?.err || null, listed: this.optTop.includes(s), loop: this._optWhy || null, loopRunning: Boolean(this.optTimer), chain: oc?.chain || null };
+    const one = slot => {
+      const oc = this.optionChains.get(`${s}|${slot}`);
+      return { expiry: oc?.chain?.expiry || null, source: oc?.chain?.source || null, refreshedAt: oc?.at || null, error: oc?.err || null, chain: oc?.chain || null };
+    };
+    return { symbol: s, listed: this.optTop.includes(s), loop: this._optWhy || null, loopRunning: Boolean(this.optTimer), near: one('near'), next: one('next') };
   }
 
   applyTapeFlow(stocks) {

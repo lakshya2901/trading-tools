@@ -1,0 +1,44 @@
+December series: 2026-11-25 to 2026-12-24 (22 trading days), near expiry 29 Dec; 212 purple stock-days, first purple minute each, 09:30-14:30
+one lot of the first out-of-the-money PUT, bought at the close of that minute + 0.5 %; costs and 0.5 % slippage each way included; no calls
+
+============================================================================================================================================
+PUT on every purple stock that points DOWN (bearish): 78 trades on 21 days
+  TRAILING: stop -500, trail 300 after +300, bounce out at -100 won  14% (avg win   676 / avg loss   -430) | total Rs  -21,375 | per trade -274.0 | days in profit   5% | best day  2,179 worst day  -3,945 | held 10.6 min | exits {'bounce': 19, 'stop': 46, 'trail': 13}
+  TRAILING ONLY: same, but NO early bounce exit for losers won  26% (avg win   603 / avg loss   -550) | total Rs  -19,846 | per trade -254.4 | days in profit  10% | best day  1,641 worst day  -2,874 | held 15.1 min | exits {'stop': 53, 'trail': 25}
+  TRAILING tighter: -300, trail 200 after +200, bounce -50 won  10% (avg win   626 / avg loss   -368) | total Rs  -20,726 | per trade -265.7 | days in profit   0% | best day   -300 worst day  -2,940 | held  4.8 min | exits {'bounce': 9, 'stop': 58, 'trail': 11}
+  TRAILING looser: -700, trail 500 after +500, bounce -200 won  22% (avg win   770 / avg loss   -545) | total Rs  -20,124 | per trade -258.0 | days in profit  10% | best day  1,195 worst day  -4,384 | held 18.6 min | exits {'15:15': 2, 'bounce': 23, 'stop': 36, 'trail': 17}
+  earlier rule: out -500 / take +1,000         won  21% (avg win   935 / avg loss   -571) | total Rs  -20,428 | per trade -261.9 | days in profit  19% | best day  1,000 worst day  -3,307 | held 19.5 min | exits {'15:15': 3, 'stop': 61, 'target': 14}
+  QUICK EXIT, a move = 1 tick (Rs 0.05)        won  19% (avg win   445 / avg loss   -445) | total Rs  -21,355 | per trade -273.8 | days in profit   5% | best day     35 worst day  -2,993 | held  3.1 min | exits {'1 back': 64, '2 up': 14}
+  QUICK EXIT, a move = 1 % of the premium      won  21% (avg win   461 / avg loss   -495) | total Rs  -23,347 | per trade -299.3 | days in profit   5% | best day     35 worst day  -2,993 | held  4.1 min | exits {'1 back': 64, '2 up': 14}
+  average money tied up per trade: Rs 12,671
+
+============================================================================================================================================
+PUT on every purple stock that points UP (bullish), against its signal: 134 trades on 22 days
+  TRAILING: stop -500, trail 300 after +300, bounce out at -100 won  22% (avg win   808 / avg loss   -423) | total Rs  -21,037 | per trade -157.0 | days in profit  23% | best day  1,429 worst day  -4,261 | held 10.7 min | exits {'15:15': 1, 'bounce': 31, 'stop': 68, 'trail': 34}
+  TRAILING ONLY: same, but NO early bounce exit for losers won  37% (avg win   670 / avg loss   -539) | total Rs  -11,801 | per trade  -88.1 | days in profit  32% | best day  2,384 worst day  -4,261 | held 13.4 min | exits {'15:15': 3, 'stop': 74, 'trail': 57}
+  TRAILING tighter: -300, trail 200 after +200, bounce -50 won  22% (avg win   677 / avg loss   -361) | total Rs  -18,272 | per trade -136.4 | days in profit  23% | best day  1,392 worst day  -3,110 | held  7.2 min | exits {'bounce': 11, 'stop': 92, 'trail': 31}
+  TRAILING looser: -700, trail 500 after +500, bounce -200 won  28% (avg win   825 / avg loss   -574) | total Rs  -23,703 | per trade -176.9 | days in profit  32% | best day  2,917 worst day  -4,810 | held 18.6 min | exits {'15:15': 3, 'bounce': 26, 'stop': 64, 'trail': 41}
+  earlier rule: out -500 / take +1,000         won  31% (avg win   996 / avg loss   -577) | total Rs  -12,773 | per trade  -95.3 | days in profit  36% | best day  2,159 worst day  -4,662 | held 19.8 min | exits {'15:15': 3, 'stop': 92, 'target': 39}
+  QUICK EXIT, a move = 1 tick (Rs 0.05)        won  28% (avg win   473 / avg loss   -474) | total Rs  -28,454 | per trade -212.3 | days in profit  23% | best day  1,114 worst day  -4,482 | held  8.9 min | exits {'1 back': 98, '15:15': 4, '2 up': 32}
+  QUICK EXIT, a move = 1 % of the premium      won  33% (avg win   549 / avg loss   -518) | total Rs  -22,435 | per trade -167.4 | days in profit  32% | best day  2,314 worst day  -5,244 | held  9.7 min | exits {'1 back': 92, '15:15': 4, '2 up': 38}
+  average money tied up per trade: Rs 13,820
+
+============================================================================================================================================
+PUT on EVERY purple stock, either direction: 212 trades on 22 days
+  TRAILING: stop -500, trail 300 after +300, bounce out at -100 won  19% (avg win   772 / avg loss   -426) | total Rs  -42,412 | per trade -200.1 | days in profit  14% | best day  3,447 worst day  -5,553 | held 10.6 min | exits {'15:15': 1, 'bounce': 50, 'stop': 114, 'trail': 47}
+  TRAILING ONLY: same, but NO early bounce exit for losers won  33% (avg win   651 / avg loss   -544) | total Rs  -31,647 | per trade -149.3 | days in profit  18% | best day  3,137 worst day  -4,882 | held 14.0 min | exits {'15:15': 3, 'stop': 127, 'trail': 82}
+  TRAILING tighter: -300, trail 200 after +200, bounce -50 won  17% (avg win   666 / avg loss   -364) | total Rs  -38,998 | per trade -184.0 | days in profit   9% | best day  1,055 worst day  -4,369 | held  6.3 min | exits {'bounce': 20, 'stop': 150, 'trail': 42}
+  TRAILING looser: -700, trail 500 after +500, bounce -200 won  26% (avg win   808 / avg loss   -562) | total Rs  -43,827 | per trade -206.7 | days in profit  18% | best day  2,717 worst day  -6,184 | held 18.6 min | exits {'15:15': 5, 'bounce': 49, 'stop': 100, 'trail': 58}
+  earlier rule: out -500 / take +1,000         won  27% (avg win   979 / avg loss   -574) | total Rs  -33,201 | per trade -156.6 | days in profit  23% | best day  3,159 worst day  -5,315 | held 19.7 min | exits {'15:15': 6, 'stop': 153, 'target': 53}
+  QUICK EXIT, a move = 1 tick (Rs 0.05)        won  25% (avg win   465 / avg loss   -462) | total Rs  -49,809 | per trade -234.9 | days in profit   9% | best day    266 worst day  -4,482 | held  6.8 min | exits {'1 back': 162, '15:15': 4, '2 up': 46}
+  QUICK EXIT, a move = 1 % of the premium      won  28% (avg win   526 / avg loss   -509) | total Rs  -45,782 | per trade -216.0 | days in profit  23% | best day    731 worst day  -5,244 | held  7.7 min | exits {'1 back': 156, '15:15': 4, '2 up': 52}
+  average money tied up per trade: Rs 13,397
+
+============================================================================================================================================
+WHAT THE TRAILING RULE DID, trade by trade (all 212 puts; main settings: stop -500, trail 300 after +300, bounce out at -100)
+  exit by stop     114 trades | total Rs  -65,848 | avg Rs   -578 | the SAME trades under the plain -500/+1,000 rule: Rs  -65,848 | held 6 min
+  exit by bounce    50 trades | total Rs   -5,000 | avg Rs   -100 | the SAME trades under the plain -500/+1,000 rule: Rs    6,657 | held 12 min
+  exit by trail     47 trades | total Rs   27,775 | avg Rs    591 | the SAME trades under the plain -500/+1,000 rule: Rs   25,329 | held 20 min
+  exit by 15:15      1 trades | total Rs      661 | avg Rs    661 | the SAME trades under the plain -500/+1,000 rule: Rs      661 | held 53 min
+  48 of 212 trades got to at least +Rs 300 at their best (the trail switched on); they ended with Rs 28,436 in total, 592 each; the best point they reached averaged Rs 1020, so about Rs 427 each was given back
+  20 trades touched +Rs 1,000 at some point; trailing kept Rs 1248 of it on average (the fixed target banks 1,000 on those)

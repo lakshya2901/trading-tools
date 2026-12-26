@@ -338,7 +338,7 @@ class SahiClient extends AngelClient {
 
   // --------------------------------------------------------------------------------------------- option chain
   /** Sahi's whole chain for a stock and expiry in one request: price, bid / ask, OI and yesterday's OI, volume, IV, Greeks. */
-  async fetchOptionChain(symbol, { ltp, nowMs = Date.now(), minDte = 5, width = 7 } = {}) {
+  async fetchOptionChain(symbol, { ltp, nowMs = Date.now(), minDte = 5, width = 7, slot = null } = {}) {
     if (!(await this.ensureSession())) return null;
     await this.ensureInstruments();
     const sym = String(symbol || '').toUpperCase();
@@ -353,7 +353,9 @@ class SahiClient extends AngelClient {
       this._expiries.set(sym, ex);
     }
     const expMs = e => Date.parse(`${e}T15:30:00+05:30`);
-    const expiry = ex.list.find(e => expMs(e) - nowMs >= minDte * 86400000) || ex.list[ex.list.length - 1];
+    // slot 'near': the nearest expiry still trading; 'next': the one after it; none: the first with `minDte` days left
+    const live = ex.list.filter(e => expMs(e) > nowMs);
+    const expiry = slot === 'near' ? live[0] : slot === 'next' ? live[1] : ex.list.find(e => expMs(e) - nowMs >= minDte * 86400000) || ex.list[ex.list.length - 1];
     if (!expiry) return null;
     const body = await this._get('/v1/marketdata/optionchain', { underlying_id: id, expiry }, 'optchain', 520);
     const under = rupees(body?.last_price) || ltp;

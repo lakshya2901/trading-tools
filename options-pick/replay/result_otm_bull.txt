@@ -1,0 +1,24 @@
+[bull] 11 stocks turned purple on Dec 24; 11 traded (0 skipped: none)
+┌─────────┬─────────┬──────────────┬───────────┬───────┬───────┬───────┬──────────────┬────────────────┬─────┬──────┐
+│ (index) │ time    │ stock        │ option    │ buy   │ lot   │ cost  │ stop = ticks │ exit           │ min │ P&L  │
+├─────────┼─────────┼──────────────┼───────────┼───────┼───────┼───────┼──────────────┼────────────────┼─────┼──────┤
+│ 0       │ '09:30' │ 'MAXHEALTH'  │ '1130 CE' │ 12.76 │ 525   │ 6701  │ 19           │ 'stop 09:31'   │ 0   │ -500 │
+│ 1       │ '09:30' │ 'INDUSINDBK' │ '1010 CE' │ 8.04  │ 700   │ 5628  │ 14.3         │ 'stop 09:33'   │ 2   │ -500 │
+│ 2       │ '09:38' │ 'IDEA'       │ '11 CE'   │ 0.12  │ 71475 │ 8620  │ 0.1          │ 'stop 09:39'   │ 0   │ -859 │
+│ 3       │ '09:40' │ 'LAURUSLABS' │ '2900 CE' │ 31.86 │ 425   │ 13540 │ 23.5         │ 'stop 09:43'   │ 2   │ -500 │
+│ 4       │ '09:45' │ 'ADANIPOWER' │ '195 CE'  │ 2.85  │ 3550  │ 10132 │ 2.8          │ 'stop 09:50'   │ 4   │ -500 │
+│ 5       │ '11:56' │ 'SBIN'       │ '1100 CE' │ 5.02  │ 750   │ 3769  │ 13.3         │ 'target 12:45' │ 48  │ 1000 │
+│ 6       │ '12:53' │ 'INDIGO'     │ '5500 CE' │ 43.52 │ 150   │ 6527  │ 66.7         │ 'stop 12:54'   │ 0   │ -500 │
+│ 7       │ '13:17' │ 'CHOLAFIN'   │ '1760 CE' │ 10.5  │ 625   │ 6564  │ 16           │ 'stop 13:43'   │ 25  │ -559 │
+│ 8       │ '13:33' │ 'DATAPATTNS' │ '5300 CE' │ 51.36 │ 125   │ 6419  │ 80           │ 'target 14:28' │ 54  │ 1000 │
+│ 9       │ '13:36' │ 'FORTIS'     │ '910 CE'  │ 7.69  │ 775   │ 5958  │ 12.9         │ 'stop 13:43'   │ 6   │ -500 │
+│ 10      │ '14:07' │ 'PREMIERENE' │ '720 CE'  │ 4.02  │ 650   │ 2613  │ 15.4         │ 'stop 15:03'   │ 55  │ -500 │
+└─────────┴─────────┴──────────────┴───────────┴───────┴───────┴───────┴──────────────┴────────────────┴─────┴──────┘
+stop -500, target +1000                   11 trades | day P&L ₹  -2,918 | won  2 (18%) | avg win ₹1000 | avg loss ₹-546 | target hit 2, stopped 9, 15:15 0
+stop -500, target +1500                   11 trades | day P&L ₹  -3,696 | won  1 (9%) | avg win ₹1500 | avg loss ₹-520 | target hit 1, stopped 9, 15:15 1
+stop -500, target +2000                   11 trades | day P&L ₹  -3,196 | won  1 (9%) | avg win ₹2000 | avg loss ₹-520 | target hit 1, stopped 9, 15:15 1
+stop -500, no target (hold to 15:15)      11 trades | day P&L ₹  -5,021 | won  1 (9%) | avg win ₹175 | avg loss ₹-520 | target hit 0, stopped 9, 15:15 2
+stop -1000, target +1000                  11 trades | day P&L ₹  -5,296 | won  3 (27%) | avg win ₹1000 | avg loss ₹-1037 | target hit 3, stopped 7, 15:15 1
+stop -500, target +1000 (also illiquid)   11 trades | day P&L ₹  -2,918 | won  2 (18%) | avg win ₹1000 | avg loss ₹-546 | target hit 2, stopped 9, 15:15 0
+1 of 11 trades have a ₹500 stop of under 2 option ticks (₹0.05): the stop is a single tick away, so fills at that price are optimistic: IDEA
+stop -500, target +1000, stop >= 2 ticks  10 trades | day P&L ₹  -2,059 | won  2 (20%) | avg win ₹1000 | avg loss ₹-507 | target hit 2, stopped 8, 15:15 0

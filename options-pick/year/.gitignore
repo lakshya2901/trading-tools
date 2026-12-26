@@ -1,0 +1,8 @@
+gw/
+days/
+days_tmp/
+signals/
+need_opts*.json
+*.log
+trades_dec_features.json
+snapshot.txt

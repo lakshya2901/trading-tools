@@ -635,3 +635,16 @@ html.peek #stage{width:auto;height:auto;transform:none;overflow:visible;contain:
 .opt-plan .row.chk.ok .k{color:#19E58C}.opt-plan .row.chk.no .k{color:#FF5C7A}.opt-plan .row.chk.na .k{color:#7D8798}
 
 .opt-plan .row.src.warn span{color:var(--amber);white-space:normal;line-height:1.3}
+
+/* tradeable now (setup + liquidity + reward ≥ risk on an option, either expiry): a magenta glow that pulses; brighter when
+   every check passes. Magenta, so it never reads as the bull green or the bear red. */
+.tile.opt-go,.ticket.opt-go{box-shadow:0 0 0 3px #FF2BD6,0 0 20px 5px rgba(255,43,214,.7);animation:optPulse 1.6s ease-in-out infinite;z-index:2}
+.tile.opt-go::after,.ticket.opt-go::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,43,214,.26),rgba(255,43,214,.08) 55%,rgba(255,230,0,.10));pointer-events:none;z-index:3}
+.tile.opt-all,.ticket.opt-all{box-shadow:0 0 0 3px #FF2BD6,0 0 0 6px #FFE600,0 0 28px 8px rgba(255,43,214,.85);animation-duration:1s}
+.tile.opt-all::after,.ticket.opt-all::after{background:linear-gradient(135deg,rgba(255,43,214,.34),rgba(255,230,0,.16))}
+@keyframes optPulse{0%,100%{filter:none}50%{filter:brightness(1.25) saturate(1.3)}}
+@media (prefers-reduced-motion:reduce){.tile.opt-go,.ticket.opt-go{animation:none}}
+.obopt.tr{background:#3A0A33;color:#FF7BEA;border-color:rgba(255,43,214,.9)}
+.obopt.go{background:#FF2BD6;color:#170013;border-color:#FFE600}
+.opt-exp{margin-top:6px;padding-top:5px;border-top:1px dashed rgba(255,255,255,.12)}
+.opt-exp.tr,.opt-exp.go{border-left:2px solid #FF2BD6;padding-left:6px}

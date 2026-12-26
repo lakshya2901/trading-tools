@@ -237,12 +237,47 @@ const hhmm = ms => new RealDate(ms + 5.5 * 3600e3).toISOString().slice(11, 16);
       if (bull ? b[2] >= p.target : b[3] <= p.target) { exitI = j; how = 'target'; break; }
     }
     const sellAt = j => { const r = lastAt(rows, BASE + (j + 1) * 60000 - 1000); return Math.max(0.05, (r ? r.c : buyBar.c) * (1 - SLIP)); };
+    // exit C / D: a sell order at the price that nets +Rs 1,000 a lot after costs, placed at entry; filled the first minute the
+    // option trades that high (minus the 0.5 % slippage). C also exits at the stock's stop (checked first in a minute: the
+    // conservative order); D has no stop and holds to 15:15 if the profit never comes.
+    let p1k = buy + 1000 / qty;
+    for (let k = 0; k < 5; k++) p1k = buy + (1000 + costs(buy, p1k, qty)) / qty;
+    const limitPx = p1k / (1 - SLIP); // the option must trade here for the order to fill at p1k after slippage
+    const barAt = j => rows.find(r => r.ms === BASE + j * 60000);
+    const takeProfit = useStop => {
+      for (let j = p.i + 1; j <= 360; j++) {
+        const b = bars.get(j);
+        if (useStop && b && (bull ? b[3] <= p.stop : b[2] >= p.stop)) return { sell: sellAt(j), at: j, how: 'stop' };
+        const ob = barAt(j);
+        if (ob && ob.h >= limitPx) return { sell: p1k, at: j, how: '+1k' };
+      }
+      return { sell: sellAt(360), at: 360, how: '15:15' };
+    };
+    // exit E: +Rs 1,000 or -Rs 1,000 a lot on the option itself, whichever trades first (the loss side checked first in a minute)
+    let pL = buy - 1000 / qty;
+    for (let k = 0; k < 5; k++) pL = buy - (1000 - costs(buy, Math.max(0.05, pL), qty)) / qty;
+    const stopPx = Math.max(0.05, pL) / (1 - SLIP);
+    const bracket = (() => {
+      for (let j = p.i + 1; j <= 360; j++) {
+        const ob = barAt(j);
+        if (!ob) continue;
+        if (ob.l <= stopPx) return { sell: Math.max(0.05, Math.min(pL, ob.o * (1 - SLIP))), at: j, how: '-1k' };
+        if (ob.h >= limitPx) return { sell: p1k, at: j, how: '+1k' };
+      }
+      return { sell: sellAt(360), at: 360, how: '15:15' };
+    })();
+    const tpS = takeProfit(true);
+    const tpN = takeProfit(false);
     const res = (sell, label) => { const g = (sell - buy) * qty; return { [label]: Math.round(g - costs(buy, sell, qty)) }; };
     trades.push({
       time: hhmm(p.ms), sym: p.sym, side: p.side, opt: `${o.strike} ${o.type} ${o.slot === 'near' ? '29 Dec' : '25 Jan'}`, verdict: o.v, rr: o.rr,
       buy: +buy.toFixed(2), lot: qty, cost: Math.round(buy * qty), exit: `${how} ${hhmm(BASE + (exitI + 1) * 60000 - 1000)}`,
       ...res(sellAt(exitI), 'levels'), ...res(sellAt(Math.min(360, p.i + 15)), 'hold15'), ...res(sellAt(Math.min(360, p.i + 30)), 'hold30'),
       ...res(sellAt(Math.min(360, p.i + 60)), 'hold60'), ...res(sellAt(360), 'close'),
+      ...res(tpS.sell, 'tp1k'), tp1kHow: `${tpS.how} ${hhmm(BASE + (tpS.at + 1) * 60000 - 1000)}`, tp1kMin: tpS.at - p.i,
+      ...res(tpN.sell, 'tp1kNoStop'), tp1kNoStopHow: `${tpN.how} ${hhmm(BASE + (tpN.at + 1) * 60000 - 1000)}`, tp1kNoStopMin: tpN.at - p.i,
+      need: +limitPx.toFixed(2),
+      ...res(bracket.sell, 'br1k'), br1kHow: `${bracket.how} ${hhmm(BASE + (bracket.at + 1) * 60000 - 1000)}`, br1kMin: bracket.at - p.i,
     });
   }
   trades.sort((a, b) => a.time.localeCompare(b.time));
@@ -253,7 +288,9 @@ const hhmm = ms => new RealDate(ms + 5.5 * 3600e3).toISOString().slice(11, 16);
     console.table(trades.map(t => ({ time: t.time, stock: t.sym, side: t.side, option: t.opt, verdict: t.verdict, 'R:R': t.rr, buy: t.buy, lot: t.lot, cost: t.cost, exit: t.exit, 'P&L levels': t.levels, '15 min': t.hold15, '30 min': t.hold30, '60 min': t.hold60, '15:15': t.close })));
     const sum = k => trades.reduce((a, t) => a + t[k], 0);
     const win = k => trades.filter(t => t[k] > 0).length;
-    for (const [k, label] of [['levels', 'exit at the stock stop / first target (else 15:15)'], ['hold15', 'exit after 15 minutes'], ['hold30', 'exit after 30 minutes'], ['hold60', 'exit after 60 minutes'], ['close', 'hold to 15:15']])
+    console.table(trades.map(t => ({ time: t.time, stock: t.sym, option: t.opt, buy: t.buy, 'sell order at': t.need, lot: t.lot, '+1k with stop': `${t.tp1k} (${t.tp1kHow}, ${t.tp1kMin} min)`, '+1k, no stop': `${t.tp1kNoStop} (${t.tp1kNoStopHow}, ${t.tp1kNoStopMin} min)` })));
+    console.table(trades.map(t => ({ time: t.time, stock: t.sym, option: t.opt, '+1k / -1k bracket': `${t.br1k} (${t.br1kHow}, ${t.br1kMin} min)` })));
+    for (const [k, label] of [['br1k', 'out at +Rs 1,000 or -Rs 1,000 on the option, else 15:15'], ['tp1k', 'take +Rs 1,000, else the stock stop, else 15:15'], ['tp1kNoStop', 'take +Rs 1,000, no stop, else 15:15'], ['levels', 'exit at the stock stop / first target (else 15:15)'], ['hold15', 'exit after 15 minutes'], ['hold30', 'exit after 30 minutes'], ['hold60', 'exit after 60 minutes'], ['close', 'hold to 15:15']])
       console.log(`${label.padEnd(52)} day P&L ₹${sum(k).toLocaleString('en-IN').padStart(9)}  (${win(k)} of ${trades.length} trades won)`);
     console.log(`capital: ₹${trades.reduce((a, t) => a + t.cost, 0).toLocaleString('en-IN')} if every trade is held at once (1 lot each)`);
   }

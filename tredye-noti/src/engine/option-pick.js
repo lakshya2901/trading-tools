@@ -14,12 +14,14 @@
  *   optoi    option writers lean the same way: near the money, put OI added beats call OI added (bullish), or the reverse
  *   room     no big option-OI wall stands between the price and the first target
  *   liquid   the chosen option has a spread of at most 3 % and open interest of at least 5 lots
- *   reward   at today's premium, the gain if the stock reaches its first target is at least 1.2 × the loss if it hits its stop
+ *   reward   at today's premium, the gain if the stock reaches its first target is at least the loss if it hits its stop (1:1)
  *            (late in a move the stock may already sit near its target: then the option has little left to give)
  * BUY_READY (shown as ALL CLEAR): setup, liquid and reward pass, nothing fails, and at least 3 of the other four are known.
  *   Every check passing is not evidence the trade pays: on Dec 1-22 2026 (1,494 replayed option buys, options-pick/results.txt)
  *   these trades lost about 1.7 % of the premium each after costs, and no check, nor all of them together, changed that.
  * WATCH: setup, liquid and reward pass, one check fails. SKIP: anything else.
+ * trade: setup, liquid and reward pass (WATCH or ALL CLEAR): the page highlights these as tradeable now.
+ * In the expiry's last 4 days the pick carries a warning: time decay is fastest, and stock options settle by delivery.
  *
  * Stop and target premiums are the option repriced (Black-Scholes, today's implied volatility) at the stock's own stop and
  * first target from the order-block levels, so they move with the chart levels the page draws.
@@ -154,8 +156,8 @@ function pickOption(ctx, chain, nowMs = Date.now()) {
     const gain = tp - entry;
     const lose = entry - sp;
     const ratio = lose > 0 ? gain / lose : null;
-    const pass = ratio !== null && ratio >= 1.2;
-    add('reward', 'Reward vs risk', pass, ratio === null ? 'the stop does not lose money: check the levels' : `₹${r2(gain)} to gain vs ₹${r2(lose)} to lose a share (1:${ratio > 0 ? ratio.toFixed(1) : '0'})${pass ? '' : ' — needs 1:1.2; the stock may already be near its target'}`);
+    const pass = ratio !== null && ratio >= 1;
+    add('reward', 'Reward vs risk', pass, ratio === null ? 'the stop does not lose money: check the levels' : `₹${r2(gain)} to gain vs ₹${r2(lose)} to lose a share (1:${ratio > 0 ? ratio.toFixed(1) : '0'})${pass ? '' : ' — needs at least 1:1; the stock may already be near its target'}`);
   }
 
   const get = k => checks.find(c => c.key === k);
@@ -197,6 +199,9 @@ function pickOption(ctx, chain, nowMs = Date.now()) {
     win: lot && tp !== null ? Math.round((tp - entry) * lot) : null,
     loss: lot && sp !== null ? Math.round((sp - entry) * lot) : null,
     theta: theta !== null && lot ? Math.round(theta * lot) : null,
+    rr: sp !== null && tp !== null && entry - sp > 0 ? r2((tp - entry) / (entry - sp)) : null,
+    trade: must,
+    warn: dte <= 4 ? 'expiry week: fastest time decay, and stock options settle by delivery (many brokers square off or block them)' : null,
     ch: { pcr: ceOi > 0 ? r2(peOi / ceOi) : null, callWall, putWall, dCE: oiKnown ? dCE : null, dPE: oiKnown ? dPE : null },
     chk: checks.map(c => [c.key, c.label, c.pass, c.why]),
     src: chain.source || null,

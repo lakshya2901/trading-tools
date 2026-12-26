@@ -697,15 +697,25 @@ function inspectorHTML(s) {
   } else rows += `<div class="row"><span class="k">status</span><span style="color:var(--amber)">EVENT RISK · NO TRADE</span></div>`;
   rows += '</div>';
   if (s.op && !s.event) {
-    const o = s.op, [cls, , word] = obOptV(o.v);
-    const col = cls === 'go' ? 'var(--bull, #19E58C)' : cls === 'wt' ? 'var(--amber)' : 'var(--ink-3)';
-    rows += `<div class="opt-plan"><div class="row"><span class="k">option</span><span><b>${s.s} ${o.strike} ${o.type}</b> ${obOptExp(o.exp)} (${o.dte}d) · <b style="color:${col}">${word} ${o.n}/${o.k}</b></span></div>`;
-    rows += `<div class="row"><span class="k">buy</span><span>₹${o.prem}${o.bid ? ` (bid ${o.bid} / ask ${o.ask}, spread ${o.spr}%)` : ''}${o.lot ? ` · lot ${o.lot} = ₹${(o.cost || 0).toLocaleString('en-IN')}` : ''}</span></div>`;
-    rows += `<div class="row"><span class="k">exit</span><span><span style="color:var(--amber)">stop ₹${o.sp ?? '—'}</span> · <span style="color:rgb(${SCHI[s.side]})">target ₹${o.tp ?? '—'}</span>${o.win !== null ? ` · ₹${o.win.toLocaleString('en-IN')} / ₹${o.loss.toLocaleString('en-IN')} a lot` : ''}</span></div>`;
-    rows += `<div class="row"><span class="k">greeks</span><span>Δ ${o.delta ?? '—'} · IV ${o.iv ?? '—'}%${o.theta !== null ? ` · decay ₹${Math.abs(o.theta).toLocaleString('en-IN')}/day a lot` : ''} · OI ${o.oiChgPct !== null ? `${o.oiChgPct > 0 ? '+' : ''}${o.oiChgPct}%` : '—'}</span></div>`;
-    rows += `<div class="row"><span class="k">chain</span><span>PCR ${o.ch.pcr ?? '—'} · call wall ${o.ch.callWall ?? '—'} · put wall ${o.ch.putWall ?? '—'}</span></div>`;
-    rows += o.chk.map(c => `<div class="row chk ${c[2] === true ? 'ok' : c[2] === false ? 'no' : 'na'}"><span class="k">${c[2] === true ? '✓' : c[2] === false ? '✕' : '–'}</span><span><b>${c[1]}</b> · ${c[3]}</span></div>`).join('');
-    rows += `<div class="row src"><span>Option data: ${o.src === 'sahi' ? 'Sahi' : 'Angel One'}${o.asof ? `, ${new Date(o.asof + 5.5 * 3600e3).toISOString().slice(11, 16)} IST` : ''} · a checklist, not advice</span></div>`;
+    const ops = s.ops || [s.op];
+    const SHARED = ['setup', 'futoi', 'vp'];
+    const chkRow = c => `<div class="row chk ${c[2] === true ? 'ok' : c[2] === false ? 'no' : 'na'}"><span class="k">${c[2] === true ? '✓' : c[2] === false ? '✕' : '–'}</span><span><b>${c[1]}</b> · ${c[3]}</span></div>`;
+    rows += `<div class="opt-plan">`;
+    // the checks both expiries share (the stock's own setup, futures OI, volume profile), once
+    rows += s.op.chk.filter(c => SHARED.includes(c[0])).map(chkRow).join('');
+    for (const o of ops) {
+      const [cls, , word] = obOptV(o);
+      const col = cls === 'go' || cls === 'tr' ? 'rgb(255,77,222)' : 'var(--ink-3)';
+      rows += `<div class="opt-exp ${cls}"><div class="row"><span class="k">${o.slot === 'near' ? 'this exp' : 'next exp'}</span><span><b>${s.s} ${o.strike} ${o.type}</b> ${obOptExp(o.exp)} (${o.dte}d) · <b style="color:${col}">${word}${o.rr !== null && o.rr !== undefined ? ` · 1:${o.rr > 0 ? o.rr.toFixed(1) : '0'}` : ''}</b></span></div>`;
+      if (o.warn) rows += `<div class="row src warn"><span>⚠ ${o.warn}</span></div>`;
+      rows += `<div class="row"><span class="k">buy</span><span>₹${o.prem}${o.bid ? ` (bid ${o.bid} / ask ${o.ask}, spread ${o.spr}%)` : ''}${o.lot ? ` · lot ${o.lot} = ₹${(o.cost || 0).toLocaleString('en-IN')}` : ''}</span></div>`;
+      rows += `<div class="row"><span class="k">exit</span><span><span style="color:var(--amber)">stop ₹${o.sp ?? '—'}</span> · <span style="color:rgb(${SCHI[s.side]})">target ₹${o.tp ?? '—'}</span>${o.win !== null ? ` · +₹${o.win.toLocaleString('en-IN')} / ₹${o.loss.toLocaleString('en-IN')} a lot` : ''}</span></div>`;
+      rows += `<div class="row"><span class="k">greeks</span><span>Δ ${o.delta ?? '—'} · IV ${o.iv ?? '—'}%${o.theta !== null ? ` · decay ₹${Math.abs(o.theta).toLocaleString('en-IN')}/day a lot` : ''} · OI ${o.oiChgPct !== null ? `${o.oiChgPct > 0 ? '+' : ''}${o.oiChgPct}%` : '—'}</span></div>`;
+      rows += `<div class="row"><span class="k">chain</span><span>PCR ${o.ch.pcr ?? '—'} · call wall ${o.ch.callWall ?? '—'} · put wall ${o.ch.putWall ?? '—'}</span></div>`;
+      rows += o.chk.filter(c => !SHARED.includes(c[0])).map(chkRow).join('');
+      rows += `</div>`;
+    }
+    rows += `<div class="row src"><span>Option data: ${s.op.src === 'sahi' ? 'Sahi' : 'Angel One'}${s.op.asof ? `, ${new Date(s.op.asof + 5.5 * 3600e3).toISOString().slice(11, 16)} IST` : ''} · a checklist, not advice</span></div>`;
     rows += `<div class="row src warn"><span>${obOptTested()}</span></div></div>`;
   }
   rows += `<div class="row src"><span>${s.pctReal ? 'Path: real 3-min candles' : 'Path: modelled (no candles yet)'}</span></div>`;

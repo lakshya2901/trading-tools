@@ -746,14 +746,17 @@ class AngelClient {
    * The option chain of a stock around `ltp`: the expiry with at least `minDte` days to go, `width` strikes either side of the
    * money, calls and puts, with quotes (price, bid / ask, OI, volume) and yesterday's OI where known.
    */
-  async fetchOptionChain(symbol, { ltp, nowMs = Date.now(), minDte = 5, width = 7 } = {}) {
+  async fetchOptionChain(symbol, { ltp, nowMs = Date.now(), minDte = 5, width = 7, slot = null } = {}) {
     if (!(await this.ensureSession())) return null;
     await this.ensureInstruments();
     const sym = String(symbol || '').toUpperCase();
     const list = this.optionsBySymbol.get(sym) || [];
     if (!list.length || !(ltp > 0)) return null;
     const exps = [...new Set(list.map(o => o.expiry))].sort((a, b) => a - b);
-    const expiry = exps.find(e => e - nowMs >= minDte * 86400000) || exps[exps.length - 1];
+    // slot 'near': the nearest expiry still trading; 'next': the one after it; none: the first with `minDte` days left
+    const live = exps.filter(e => e > nowMs);
+    const expiry = slot === 'near' ? live[0] : slot === 'next' ? live[1] : exps.find(e => e - nowMs >= minDte * 86400000) || exps[exps.length - 1];
+    if (!expiry) return null;
     const legs = list.filter(o => o.expiry === expiry);
     const strikes = [...new Set(legs.map(o => o.strike))].sort((a, b) => a - b);
     if (!strikes.length) return null;

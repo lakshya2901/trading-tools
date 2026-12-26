@@ -524,17 +524,24 @@ function obQuietBadge(d, s) {
   if (b.textContent !== txt) { b.textContent = txt; b.title = `${s.s} has not traded for ${obGap(q)}: the price shown is its last trade`; }
 }
 /* the option pick for a listed stock: strike + type, coloured by verdict (BUY-READY / WATCH / SKIP); hover for the plan */
-// a function, not a const: tiles are first drawn before this file's own top-level lines have run
-// "all clear" means every check passed, not that the trade pays: tested on Dec 1-22 2026 (options-pick/results.txt), these
-// option buys lost about 1.7 % of the premium a trade after costs, and passing the checks did not change that
-function obOptV(v) { return v === "BUY_READY" ? ["go", "✓", "ALL CLEAR"] : v === "WATCH" ? ["wt", "…", "WATCH"] : ["sk", "✕", "SKIP"]; }
-function obOptTested() { return "Tested on Dec 1–22, 2026 (1,494 option buys on these signals): −1.7% of the premium a trade after costs; passing the checks did not improve it."; }
+// a function, not a const: tiles are first drawn before this file's own top-level lines have run.
+// ALL CLEAR: every check passed. TRADE: setup, liquidity and a reward at least the risk pass (one other check may fail).
+// "All clear" is not evidence the trade pays: see obOptTested().
+function obOptV(o) {
+  if (o && o.v === "BUY_READY") return ["go", "✓", "ALL CLEAR"];
+  if (o && o.trade) return ["tr", "✓", "TRADE"];
+  return ["sk", "✕", "SKIP"];
+}
 function obOptExp(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
   return m ? `${+m[3]} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m[2] - 1]}` : "";
 }
 function obOptBadge(d, s) {
   const o = s.op;
+  const ops = s.ops || (o ? [o] : []);
+  // the tile / card itself lights up when an option on it can be traded now (either expiry)
+  d.classList.toggle("opt-go", !s.event && ops.some(x => x.trade));
+  d.classList.toggle("opt-all", !s.event && ops.some(x => x.v === "BUY_READY"));
   let b = d.querySelector(":scope > .obopt");
   if (!o || s._anchor || s.event) { if (b) b.remove(); return; }
   const tile = d.classList.contains("tile");
@@ -543,12 +550,15 @@ function obOptBadge(d, s) {
     const k = d.offsetWidth ? d.getBoundingClientRect().width / d.offsetWidth : 1;   // keep it readable on the scaled stage
     if (k > 0 && k < 1) b.style.fontSize = ((tile ? 8.5 : 9.5) / k).toFixed(2) + "px";
   }
-  const [cls, mark, word] = obOptV(o.v);
+  const [cls, mark] = obOptV(o);
   b.className = "obopt " + cls;
-  const txt = tile ? `${o.type} ${mark}` : `${o.strike} ${o.type} ${obOptExp(o.exp)} · ₹${o.prem} ${mark}`;
+  const both = ops.filter(x => x.trade).length > 1 ? " ×2" : "";
+  const rr = o.rr !== null && o.rr !== undefined && o.rr > 0 ? ` · 1:${o.rr.toFixed(1)}` : "";
+  const txt = tile ? `${o.type} ${mark}${both}` : `${o.strike} ${o.type} ${obOptExp(o.exp)} · ₹${o.prem}${rr} ${mark}${both}`;
   if (b.textContent !== txt) b.textContent = txt;
   b.removeAttribute("title");   // no browser tooltip: hovering the stock opens the panel with the full plan
 }
+function obOptTested() { return "Tested on Dec 1–22, 2026 (1,494 option buys on these signals): −1.7% of the premium a trade after costs; passing the checks did not improve it."; }
 function obQuietSweep() {
   if (!M || !M.bySym) return;
   document.querySelectorAll(".ticket[data-k]").forEach(d => obQuietBadge(d, M.bySym[d.dataset.k]));
